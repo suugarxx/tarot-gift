@@ -4,148 +4,257 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>คิวดูดวง</title>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
-<meta name="theme-color" content="#17122a">
+<meta name="theme-color" content="#160f26">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@400;500;600&family=Noto+Sans+Thai:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#17122a;--card:#221a3d;--card2:#2c2350;--txt:#f3eefe;--mut:#a99cc9;--line:#3a2f63;--ok:#3ddc97;--warn:#ff6b6b;--acc:#c49bff}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--txt);font-family:'Noto Sans Thai',system-ui,sans-serif;font-size:15px}
-header{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,#1d1636,#17122aee);padding:10px 12px 0;border-bottom:1px solid var(--line)}
-.row{display:flex;gap:8px;align-items:center}
-input,select{background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:9px 10px;font:inherit;min-width:0}
-button{font:inherit;border:0;border-radius:10px;padding:9px 12px;background:var(--acc);color:#1a1030;font-weight:700;cursor:pointer}
-button.ghost{background:var(--card2);color:var(--txt);border:1px solid var(--line);font-weight:600}
-button.sm{padding:6px 10px;font-size:13px}
-#status{font-size:12.5px;color:var(--mut);margin:6px 2px}
-#status.live{color:var(--ok)}#status.error{color:var(--warn)}
-nav{display:flex;margin-top:4px}
-nav button{flex:1;background:none;color:var(--mut);border-radius:0;border-bottom:3px solid transparent;padding:10px 0}
-nav button.on{color:var(--txt);border-color:var(--acc)}
-.badge-n{background:var(--warn);color:#fff;border-radius:99px;padding:0 7px;font-size:12px;margin-left:4px}
-main{padding:10px 10px 90px}
-.tab{display:none}.tab.on{display:block}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px}
-.av{width:36px;height:36px;border-radius:50%;background:var(--card2);flex:none;object-fit:cover;display:grid;place-items:center;font-weight:700}
-.nick{font-weight:700}.uid{color:var(--mut);font-size:12px}
-.chip{display:inline-block;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:700;margin:2px 3px 0 0;color:#fff}
-.chip.none{background:transparent;border:1.5px dashed var(--warn);color:var(--warn)}
-.chip.used{background:#3a3456;color:#b9b0d6}
-.msg{display:flex;gap:9px;padding:8px 6px;border-bottom:1px solid var(--line)}
-.msg.nogift{opacity:.55}
-.msg .t{margin-top:2px;word-break:break-word}
-.filters{display:flex;gap:6px;margin-bottom:8px;overflow:auto}
-.filters button{white-space:nowrap}
-.filters button.on{background:var(--acc);color:#1a1030}
-.qcomments{margin:6px 0 4px;padding-left:10px;border-left:3px solid var(--line);color:#ddd3f7;font-size:14px}
-.qcomments div{margin:2px 0}
-.empty{color:var(--mut);text-align:center;padding:30px 10px}
-.sheet{position:fixed;inset:0;background:#000a;display:none;z-index:20;align-items:flex-end}
+/* VOICE: เครื่องมือหลังไลฟ์ของหมอดู — นุ่ม พาสเทล แต่อ่านไวระหว่างไลฟ์
+   IDEA: สำรับไพ่ — คิวคือไพ่ที่เรียงรอเปิด ใบบนสุดคือคนที่ต้องตอบตอนนี้
+   PICTURE: การ์ดคิวใบแรกใหญ่ เด่น พร้อมคำถาม; ใบถัดไปซ้อนเล็กลง
+   COLOUR/TYPE: ม่วงกลางคืน + ชมพู/ลาเวนเดอร์ + มิ้นต์ (💚 โอน LINE); Mitr + Noto Sans Thai
+   LAYOUT: หัวแอปบาง, แถบสถานะ, เนื้อหา, แท็บล่างแบบแอปมือถือ */
+:root{--bg:#160f26;--bg2:#1e1534;--card:#271d44;--card2:#30245200;--line:#3b2e60;--ink:#f7f1ff;--mut:#a698c9;--pink:#ff7eb6;--lav:#b9a3ff;--mint:#5fe3a7;--amber:#ffc46b;--red:#ff6b81;--r:18px;
+--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px)}
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Noto Sans Thai',system-ui,sans-serif;overflow-x:clip}
+body{background:radial-gradient(120% 60% at 50% -10%,#3a2563 0%,transparent 60%),var(--bg);min-height:100vh}
+h1,h2,h3,.num,.nick,button,.tabbar{font-family:'Mitr','Noto Sans Thai',sans-serif}
+button{font:inherit;font-weight:500;border:0;border-radius:14px;padding:11px 16px;min-height:44px;cursor:pointer;background:var(--lav);color:#1b1033}
+button:focus-visible,input:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+button.soft{background:#ffffff12;color:var(--ink)}
+button.sm{min-height:36px;padding:6px 12px;font-size:14px;border-radius:11px}
+input{font:inherit;font-size:16px;background:#ffffff0d;border:1px solid var(--line);color:var(--ink);border-radius:14px;padding:11px 13px;width:100%}
+input::placeholder{color:#8c7fb3}
+small,.mut{color:var(--mut)}
+.row{display:flex;gap:10px;align-items:center}
+.grow{flex:1}
+
+/* header */
+header{position:sticky;top:0;z-index:10;padding:calc(10px + var(--safe-t)) 14px 10px;background:linear-gradient(#160f26f2,#160f26d9);backdrop-filter:blur(10px);border-bottom:1px solid #ffffff0f}
+.brand{display:flex;align-items:center;gap:10px}
+.brand img{width:34px;height:34px;border-radius:10px}
+.brand h1{font-size:20px;margin:0;font-weight:500;flex:1}
+.pill{display:inline-flex;align-items:center;gap:7px;font-size:13px;padding:5px 11px;border-radius:99px;background:#ffffff10;color:var(--mut);max-width:100%}
+.pill i{width:8px;height:8px;border-radius:50%;background:#7a6e9c;flex:none}
+.pill.live{color:var(--mint)}.pill.live i{background:var(--mint);box-shadow:0 0 0 4px #5fe3a733;animation:pulse 1.6s infinite}
+.pill.error{color:var(--red)}.pill.error i{background:var(--red)}
+.pill.connecting i{background:var(--amber)}
+.pill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes pulse{50%{box-shadow:0 0 0 7px #5fe3a700}}
+.iconbtn{width:40px;min-height:40px;height:40px;padding:0;border-radius:12px;background:#ffffff10;color:var(--ink);display:grid;place-items:center}
+.connect{margin-top:10px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.stat{background:#ffffff0a;border-radius:12px;padding:6px 10px}
+.stat b{font-family:Mitr;font-weight:500;font-size:19px;display:block;line-height:1.2}
+.stat small{font-size:12px}
+
+main{padding:14px 14px calc(96px + var(--safe-b));max-width:720px;margin:0 auto}
+.view{display:none}.view.on{display:block;animation:fade .2s}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+
+/* queue cards = deck */
+.sec{font-family:Mitr;font-weight:500;font-size:15px;color:var(--mut);margin:4px 2px 10px}
+.qcard{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:10px}
+.qcard.top{background:linear-gradient(160deg,#3a2a66,#271d44 60%);border-color:#5a4596;padding:18px;box-shadow:0 12px 40px #0006}
+.qcard .pos{position:absolute;top:12px;right:14px;font-family:Mitr;font-size:13px;color:var(--mut)}
+.qcard.top .pos{color:var(--pink)}
+.who{display:flex;gap:12px;align-items:center}
+.av{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;background:#3b2e60;display:grid;place-items:center;font-family:Mitr;font-size:18px;color:var(--lav);box-shadow:0 0 0 2px var(--ring,transparent),0 0 0 4px var(--bg)}
+.qcard.top .av{width:56px;height:56px;font-size:22px}
+.nick{font-weight:500;font-size:17px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qcard.top .nick{font-size:20px}
+.uid{color:var(--mut);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:99px;padding:3px 10px;font-size:13px;font-weight:700;color:#1b1033;white-space:nowrap}
+.chip.none{background:transparent;border:1.5px dashed #ff6b8199;color:var(--red);font-weight:500}
+.chip.used{background:#ffffff12;color:var(--mut);font-weight:500}
+.chip.warn{background:#ffc46b26;color:var(--amber);border:1px solid #ffc46b66}
+.bubble{margin-top:12px;background:#ffffff0c;border-radius:4px 14px 14px 14px;padding:10px 12px;font-size:15px}
+.qcard.top .bubble{font-size:17px;background:#ffffff14}
+.bubble div+div{margin-top:4px;padding-top:4px;border-top:1px solid #ffffff10}
+.bubble small{font-size:12px;margin-left:4px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.actions button{flex:1 1 auto}
+.empty{text-align:center;padding:48px 20px;color:var(--mut)}
+.empty .moon{font-size:44px;line-height:1;margin-bottom:10px;filter:drop-shadow(0 0 18px #b9a3ff66)}
+
+/* chat */
+.filters{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;scrollbar-width:none}
+.filters button{flex:none}
+.filters button.on{background:var(--pink);color:#1b1033;border-color:transparent}
+.msg{display:flex;gap:10px;padding:10px 4px;border-bottom:1px solid #ffffff0d}
+.msg .av{width:36px;height:36px;font-size:15px}
+.msg.nogift{opacity:.5}
+.msg .t{word-break:break-word;margin-top:2px}
+.msg .chip{font-size:11px;padding:1px 8px}
+
+/* settings */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px}
+.card h3{margin:0 0 4px;font-size:17px;font-weight:500}
+label.lb{display:block;font-size:13px;color:var(--mut);margin:12px 0 6px}
+.tier{display:grid;grid-template-columns:28px minmax(0,1fr) 40px;gap:8px;align-items:center;padding:10px 0;border-top:1px solid #ffffff10}
+.tier:first-of-type{border-top:0}
+.tier .rank{font-family:Mitr;color:var(--pink);text-align:center}
+.tier .fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.tier .fields input{padding:8px 10px;font-size:15px}
+.tier .meta{grid-column:1/-1;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;color:var(--mut)}
+.tier .meta select{font:inherit;font-size:13px;background:#ffffff0d;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:4px 6px}
+.tier .move{display:flex;flex-direction:column;gap:4px}
+.tier .move button{min-height:30px;height:30px;width:40px;padding:0;border-radius:9px;background:#ffffff10;color:var(--ink)}
+.tier input[type=color]{width:34px;height:30px;padding:2px;border-radius:8px}
+.check{display:flex;align-items:center;gap:10px;margin:10px 0;font-size:15px}
+.check input{width:22px;height:22px;accent-color:var(--pink)}
+
+/* tab bar */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(3,1fr);padding:6px 10px calc(6px + var(--safe-b));background:#1a1230f2;backdrop-filter:blur(12px);border-top:1px solid #ffffff12}
+.tabbar button{background:none;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;padding:6px 0;min-height:52px;position:relative}
+.tabbar button svg{width:24px;height:24px}
+.tabbar button.on{color:var(--pink)}
+.badge{position:absolute;top:2px;left:calc(50% + 6px);background:var(--pink);color:#1b1033;border-radius:99px;font-size:11px;font-weight:700;padding:0 6px;line-height:18px}
+
+/* sheet, toast, login */
+.sheet{position:fixed;inset:0;z-index:30;background:#05020dcc;display:none;align-items:flex-end;justify-content:center}
 .sheet.on{display:flex}
-.sheet .in{background:var(--bg);width:100%;max-height:85vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px;border-top:1px solid var(--line)}
-.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#2b1f52;border:1px solid var(--acc);padding:10px 14px;border-radius:12px;z-index:30;font-weight:600;box-shadow:0 6px 30px #0008;animation:pop .25s}
-@keyframes pop{from{transform:translate(-50%,20px);opacity:0}}
-label{font-size:13px;color:var(--mut);display:block;margin:10px 0 4px}
-.tier{display:grid;grid-template-columns:1fr 1fr 54px 40px;gap:6px;margin-bottom:6px}
-.tier input[type=color]{padding:2px;height:40px}
-small{color:var(--mut)}
-#login{position:fixed;inset:0;z-index:40;background:radial-gradient(circle at 50% 20%,#2c2350,#17122a 70%);display:none;align-items:center;justify-content:center;padding:20px}
+.sheet .in{background:var(--bg2);width:100%;max-width:720px;max-height:88vh;overflow:auto;border-radius:24px 24px 0 0;padding:18px 16px calc(20px + var(--safe-b));border-top:1px solid var(--line);animation:up .22s}
+@keyframes up{from{transform:translateY(30px);opacity:0}}
+.grab{width:42px;height:5px;border-radius:9px;background:#ffffff26;margin:-6px auto 12px}
+.hist{font-size:14px;padding:6px 0;border-bottom:1px solid #ffffff0d;display:flex;gap:8px}
+.toast{position:fixed;left:50%;bottom:calc(84px + var(--safe-b));transform:translateX(-50%);z-index:40;background:#2e2152;border:1px solid var(--pink);color:var(--ink);padding:11px 16px;border-radius:14px;font-weight:500;box-shadow:0 10px 30px #0009;max-width:92vw;animation:pop .25s}
+@keyframes pop{from{transform:translate(-50%,16px);opacity:0}}
+#login{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:24px;background:radial-gradient(80% 50% at 50% 20%,#3a2563,var(--bg) 70%)}
 #login.on{display:flex}
-#login .box{width:100%;max-width:360px;text-align:center}
-#login input{width:100%;margin:6px 0;font-size:16px;padding:12px}
-#login button{width:100%;margin-top:8px;padding:12px}
-#loginMsg{min-height:20px;font-size:13px;margin-top:8px;color:var(--warn)}
+#login form{width:100%;max-width:360px;text-align:center}
+#login img{width:92px;height:92px;border-radius:24px;box-shadow:0 10px 40px #b9a3ff44}
+#login h2{font-size:28px;font-weight:500;margin:14px 0 2px}
+#login input{margin-top:10px}
+#login button{width:100%;margin-top:10px}
+#loginMsg{min-height:22px;font-size:14px;margin-top:10px}
+pre{white-space:pre-wrap;font-size:11px;max-height:280px;overflow:auto;background:#0004;padding:8px;border-radius:10px}
+a{color:var(--lav)}
+ol,ul{padding-left:20px;margin:6px 0}
 </style>
 </head>
 <body>
-<div id="login"><form class="box" id="loginForm">
-  <img src="icon-192.png" width="84" height="84" style="border-radius:20px" alt="">
-  <h2 style="margin:10px 0 2px">คิวดูดวง</h2>
-  <div style="color:var(--mut);font-size:13px;margin-bottom:12px">เข้าสู่ระบบเพื่อใช้ key และการตั้งค่าเดิมได้ทุกเครื่อง</div>
+
+<div id="login"><form id="loginForm" autocomplete="on">
+  <img src="icon-192.png" alt="">
+  <h2>คิวดูดวง</h2>
+  <div class="mut" style="font-size:14px">เข้าสู่ระบบ แล้ว key กับการตั้งค่าจะตามไปทุกเครื่อง</div>
   <input id="lgEmail" type="email" placeholder="อีเมล" autocomplete="email" required>
   <input id="lgPass" type="password" placeholder="รหัสผ่าน (อย่างน้อย 6 ตัว)" autocomplete="current-password" minlength="6" required>
-  <button type="submit" id="lgIn">เข้าสู่ระบบ</button>
+  <button type="submit">เข้าสู่ระบบ</button>
   <button type="button" class="ghost" id="lgUp">สมัครใหม่</button>
   <div id="loginMsg"></div>
 </form></div>
+
 <header>
-  <div class="row">
-    <input id="uname" placeholder="ชื่อ TikTok เช่น tarot.diary" style="flex:1">
-    <button id="btnConn">เชื่อมต่อ</button>
-    <button class="ghost" id="helpBtn" aria-label="วิธีใช้" style="padding:9px 13px">?</button>
+  <div class="brand">
+    <img src="icon-192.png" alt="">
+    <h1>คิวดูดวง</h1>
+    <button class="iconbtn" id="helpBtn" aria-label="วิธีใช้">?</button>
   </div>
-  <div id="status">ยังไม่ได้เชื่อมต่อ</div>
-  <nav>
-    <button data-tab="queue" class="on">คิวคำถาม<span id="qn" class="badge-n" hidden></span></button>
-    <button data-tab="chat">แชททั้งหมด</button>
-    <button data-tab="settings">ตั้งค่า</button>
-  </nav>
+  <div class="row connect" id="connectRow">
+    <input id="uname" placeholder="ชื่อ TikTok หลัง @ เช่น tarot.diary19" autocapitalize="off" autocorrect="off">
+    <button id="btnConn" style="flex:none">เชื่อมต่อ</button>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <div class="pill grow" id="status"><i></i><span>ยังไม่ได้เชื่อมต่อ</span></div>
+    <button class="soft sm" id="discBtn" hidden>หยุด</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="stQ">0</b><small>รอคิว</small></div>
+    <div class="stat"><b id="stC">0</b><small>เหรียญที่ได้</small></div>
+    <div class="stat"><b id="stP">0</b><small>คนส่งของขวัญ</small></div>
+  </div>
 </header>
 
 <main>
-  <section id="queue" class="tab on"></section>
+  <section id="queue" class="view on"></section>
 
-  <section id="chat" class="tab">
+  <section id="chat" class="view">
     <div class="filters">
       <button class="ghost sm on" data-f="all">ทั้งหมด</button>
       <button class="ghost sm" data-f="gift">มีสิทธิ์ถาม</button>
       <button class="ghost sm" data-f="none">ยังไม่ส่ง</button>
-      <input id="search" placeholder="ค้นหาชื่อ…" style="flex:1;min-width:110px;padding:6px 10px">
     </div>
+    <input id="search" placeholder="ค้นหาชื่อ…" style="margin-bottom:6px">
     <div id="chatList"></div>
   </section>
 
-  <section id="settings" class="tab">
+  <section id="settings" class="view">
     <div class="card">
-      <b>แพ็กเกจคำถาม (ของขวัญ → สิทธิ์)</b><br>
-      <small>ของขวัญ 1 ชิ้น = ถามได้ 1 ครั้ง · ลำดับ 1 = ตอบก่อน · ของขวัญที่ไม่ได้ตั้งไว้จะนับเป็น "อื่นๆ"</small>
-      <div style="display:grid;grid-template-columns:1fr 1fr 54px 40px;gap:6px;margin-top:10px;font-size:12px;color:var(--mut)"><span>ชื่อของขวัญ</span><span>ชื่อแพ็กเกจ</span><span>ลำดับ</span><span>สี</span></div>
-      <div id="tiers"></div>
+      <h3>ลำดับแพ็กเกจ</h3>
+      <small>บนสุด = ตอบก่อน กด ▲▼ เพื่อเลื่อน · ของขวัญ 1 ชิ้น หรือพิมพ์คำที่ตั้งไว้ 1 ครั้ง = ถามได้ 1 ครั้ง</small>
+      <div id="tiers" style="margin-top:8px"></div>
       <datalist id="giftNames"></datalist>
-      <button class="ghost sm" id="addTier">+ เพิ่มแพ็กเกจ</button>
-      <div id="seen" style="margin-top:10px"></div>
+      <div class="row" style="margin-top:10px;flex-wrap:wrap">
+        <button class="soft sm" id="addGiftTier">+ แพ็กเกจของขวัญ</button>
+        <button class="soft sm" id="addTextTier">+ แพ็กเกจพิมพ์คำ (เช่น 💚)</button>
+      </div>
+      <div id="seen" style="margin-top:12px"></div>
     </div>
+
     <div class="card">
-      <label>Euler Stream API key (จำเป็น · สมัครฟรีที่ <a href="https://www.eulerstream.com" style="color:var(--acc)">eulerstream.com</a> แพ็กเกจ Community $0)</label>
-      <input id="signKey" style="width:100%" placeholder="วาง API key ตรงนี้">
-      <label><input type="checkbox" id="sound" checked style="width:auto"> เสียงเตือนเมื่อมีของขวัญ</label>
-      <label><input type="checkbox" id="awake" checked style="width:auto"> ไม่ให้จอดับระหว่างไลฟ์</label>
+      <h3>การเชื่อมต่อ</h3>
+      <label class="lb" for="signKey">Euler Stream API key (สมัครฟรีที่ <a href="https://www.eulerstream.com">eulerstream.com</a>)</label>
+      <input id="signKey" placeholder="euler_…" autocapitalize="off" autocorrect="off">
+      <label class="check"><input type="checkbox" id="sound" checked> เสียงเตือนเมื่อมีของขวัญ</label>
+      <label class="check"><input type="checkbox" id="awake" checked> ไม่ให้จอดับระหว่างไลฟ์</label>
     </div>
-    <div class="card" id="acctCard" hidden><div class="row"><span style="flex:1">☁️ บันทึกขึ้นคลาวด์ด้วยบัญชี <b id="acctEmail"></b></span><button class="ghost sm" id="logoutBtn">ออกจากระบบ</button></div></div>
-    <button id="installBtn" style="width:100%;margin-bottom:10px;background:#ff4d8d;color:#fff" hidden>📲 ติดตั้งเป็นแอปบนมือถือ</button>
+
+    <div class="card" id="acctCard" hidden><div class="row"><span class="grow">บันทึกขึ้นคลาวด์ด้วย<br><b id="acctEmail"></b></span><button class="ghost sm" id="logoutBtn">ออกจากระบบ</button></div></div>
+
+    <button id="installBtn" style="width:100%;margin-bottom:10px;background:var(--pink)" hidden>ติดตั้งเป็นแอปบนมือถือ</button>
     <button id="saveCfg" style="width:100%">บันทึกการตั้งค่า</button>
-    <div class="row" style="margin-top:14px">
-      <button class="ghost" id="demo" style="flex:1">🧪 ลองโหมดทดลอง</button>
-      <button class="ghost" id="disc" style="flex:1">ตัดการเชื่อมต่อ</button>
+    <div class="row" style="margin-top:10px">
+      <button class="ghost grow" id="demo">ลองโหมดทดลอง</button>
+      <button class="ghost grow" id="reset" style="color:var(--red)">ล้างข้อมูลไลฟ์นี้</button>
     </div>
-    <details id="dbg" class="card" style="margin-top:8px"><summary>🔧 ตรวจข้อมูลที่ได้รับ (สำหรับแก้ปัญหา)</summary><button class="ghost sm" id="dbgCopy" style="margin-top:8px">คัดลอก</button><pre id="dbgOut" style="white-space:pre-wrap;font-size:11px;max-height:300px;overflow:auto"></pre></details>
-    <button class="ghost" id="reset" style="width:100%;margin-top:8px;color:var(--warn)">ล้างข้อมูลไลฟ์นี้ (เริ่มไลฟ์ใหม่)</button>
+    <details id="dbg" class="card" style="margin-top:12px"><summary>ตรวจข้อมูลที่ได้รับ (สำหรับแก้ปัญหา)</summary>
+      <button class="soft sm" id="dbgCopy" style="margin-top:10px">คัดลอก</button><pre id="dbgOut"></pre></details>
   </section>
 </main>
 
-<div class="sheet" id="sheet"><div class="in" id="sheetIn"></div></div>
+<nav class="tabbar">
+  <button data-tab="queue" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="6" y="3" width="12" height="16" rx="2.5"/><path d="M9 21h9a2 2 0 0 0 2-2V7"/><path d="M12 8l1 2 2 .3-1.5 1.4.4 2.1L12 12.8l-1.9 1 .4-2.1L9 10.3l2-.3z"/></svg>คิวคำถาม<span class="badge" id="qn" hidden></span></button>
+  <button data-tab="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>แชททั้งหมด</button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>ตั้งค่า</button>
+</nav>
+
+<div class="sheet" id="sheet"><div class="in"><div class="grab"></div><div id="sheetIn"></div></div></div>
 
 <script src="config.js"></script>
 <script src="supabase.js"></script>
 <script>
 {
-// ================= engine (ทำงานในเบราว์เซอร์ทั้งหมด) =================
+// ================= ข้อมูล =================
 const LS = 'tarotGift.v1';
-const defaultConfig = {
-  username: '', signApiKey: '',
-  tiers: [
-    { gift: 'Heart Me', label: 'Yes / No', priority: 3, color: '#ff4d8d' },
-    { gift: 'Doughnut', label: 'คำถามปกติ ตอบสั้น', priority: 2, color: '#ffb02e' },
-    { gift: '', label: 'ลัดคิว เจาะลึก', priority: 1, color: '#7c5cff' },
-  ],
-};
+const defaultTiers = () => ([
+  { kind: 'gift', match: '', label: 'ลัดคิว เจาะลึก', color: '#b9a3ff' },
+  { kind: 'text', match: '💚', label: 'โอน LINE', color: '#5fe3a7' },
+  { kind: 'gift', match: 'Doughnut', label: 'คำถามปกติ ตอบสั้น', color: '#ffc46b' },
+  { kind: 'gift', match: 'Heart Me', label: 'Yes / No', color: '#ff7eb6' },
+]);
+function migrateTiers(t) {
+  if (!Array.isArray(t) || !t.length) return defaultTiers();
+  if (t[0].kind) return t;
+  const out = t.slice().sort((a, b) => (a.priority || 9) - (b.priority || 9)).map(x => ({ kind: 'gift', match: x.gift || '', label: x.label, color: x.color || '#b9a3ff' }));
+  out.splice(Math.min(1, out.length), 0, { kind: 'text', match: '💚', label: 'โอน LINE', color: '#5fe3a7' });
+  return out;
+}
 const emptyState = () => ({ users: {}, chat: [], giftsSeen: {} });
-let S = { config: structuredClone(defaultConfig), ...emptyState() };
-try { const d = JSON.parse(localStorage.getItem(LS)); if (d) S = { ...S, ...d, config: { ...defaultConfig, ...d.config } }; } catch {}
+let S = { config: { username: '', signApiKey: '', tiers: defaultTiers() }, ...emptyState() };
+try { const d = JSON.parse(localStorage.getItem(LS)); if (d) S = { ...S, ...d, config: { ...S.config, ...d.config } }; } catch {}
+S.config.tiers = migrateTiers(S.config.tiers);
+for (const u of Object.values(S.users)) { u.textCredits ||= {}; u.rejected ||= {}; u.since ||= {}; u.used ||= {}; u.credits ||= {}; u.gifts ||= {}; u.history ||= []; }
 let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(LS, JSON.stringify({ ...S, chat: S.chat.slice(-800) })); } catch {} }, 400); };
 
 const img = i => i?.url?.[0] || i?.urlList?.[0] || '';
@@ -155,11 +264,28 @@ function normUser(u = {}) {
 }
 function getUser(raw) {
   const n = normUser(raw);
-  const u = S.users[n.id] ||= { ...n, coins: 0, gifts: {}, credits: {}, used: {}, history: [], firstGiftAt: null };
+  const u = S.users[n.id] ||= { ...n, coins: 0, gifts: {}, textCredits: {}, credits: {}, used: {}, rejected: {}, since: {}, history: [] };
+  u.textCredits ||= {}; u.rejected ||= {}; u.since ||= {};
   u.nickname = n.nickname; if (n.avatar) u.avatar = n.avatar;
   return u;
 }
-const tierOf = g => S.config.tiers.find(t => t.gift && t.gift.toLowerCase() === String(g).toLowerCase());
+const tiers = () => S.config.tiers;
+const tierIdx = label => { const i = tiers().findIndex(t => t.label === label); return i < 0 ? 99 : i; };
+const tierCfg = label => tiers().find(t => t.label === label) || { label, color: '#8c7fb3', kind: 'gift' };
+const giftTier = g => tiers().find(t => t.kind === 'gift' && t.match && t.match.toLowerCase() === String(g).toLowerCase());
+const textTier = txt => tiers().find(t => t.kind === 'text' && t.match && txt.includes(t.match));
+const left = (u, k) => (u.credits[k] || 0) - (u.used[k] || 0) - (u.rejected[k] || 0);
+function bump(u, k, n) {
+  if (left(u, k) <= 0) u.since[k] = Date.now();
+  u.credits[k] = (u.credits[k] || 0) + n;
+}
+function recomputeCredits() {
+  for (const u of Object.values(S.users)) {
+    u.credits = {};
+    for (const [g, n] of Object.entries(u.gifts)) { const t = giftTier(g); const k = t ? t.label : 'อื่นๆ'; u.credits[k] = (u.credits[k] || 0) + n; }
+    for (const [k, n] of Object.entries(u.textCredits || {})) u.credits[k] = (u.credits[k] || 0) + n;
+  }
+}
 const streaks = new Map();
 
 function addGift(raw, name, coins, count, image) {
@@ -167,229 +293,275 @@ function addGift(raw, name, coins, count, image) {
   const u = getUser(raw);
   u.coins += coins * count;
   u.gifts[name] = (u.gifts[name] || 0) + count;
-  const t = tierOf(name), k = t ? t.label : 'อื่นๆ';
-  u.credits[k] = (u.credits[k] || 0) + count;
-  u.firstGiftAt ??= Date.now();
+  const t = giftTier(name), k = t ? t.label : 'อื่นๆ';
+  bump(u, k, count);
   u.history.push({ t: Date.now(), gift: name, count, coins: coins * count });
   if (u.history.length > 60) u.history.shift();
-  S.giftsSeen[name] = { coins, image };
-  toast(`🎁 ${u.nickname} ส่ง ${name} ×${count} → ${k}`); ding(); save(); soon();
+  S.giftsSeen[name] = { coins };
+  toast(`${u.nickname} ส่ง ${name} ×${count} → ${k}`); ding(); save(); soon();
 }
 function onGift(d) {
   const g = d.giftDetails || d.gift || {};
   const name = g.giftName || g.name || d.giftName || ('Gift#' + d.giftId);
   const coins = g.diamondCount ?? d.diamondCount ?? 0;
-  const image = img(g.giftImage) || img(g.image) || img(g.icon);
   const combo = g.combo === true || g.giftType === 1 || g.type === 1;
   const rep = d.repeatCount || d.comboCount || 1;
   const user = d.user || {};
-  if (!combo) return addGift(user, name, coins, rep, image);
+  if (!combo) return addGift(user, name, coins, rep, '');
   const key = normUser(user).id + '|' + d.giftId + '|' + (d.groupId || '');
   const last = streaks.get(key) || 0;
   streaks.set(key, rep);
-  addGift(user, name, coins, rep >= last ? rep - last : rep, image);
+  addGift(user, name, coins, rep >= last ? rep - last : rep, '');
   if (d.repeatEnd) streaks.delete(key);
 }
 function onChat(d) {
   const u = getUser(d.user || {});
-  S.chat.push({ t: Date.now(), uid: u.id, text: d.comment ?? d.content ?? '' });
+  const text = d.comment ?? d.content ?? '';
+  S.chat.push({ t: Date.now(), uid: u.id, text });
   if (S.chat.length > 1500) S.chat.splice(0, S.chat.length - 1500);
+  const t = textTier(text);
+  if (t && left(u, t.label) <= 0) {           // นับ 1 สิทธิ์ต่อคน จนกว่าจะตอบ/ปฏิเสธ (กันพิมพ์รัว)
+    u.textCredits[t.label] = (u.textCredits[t.label] || 0) + 1;
+    bump(u, t.label, 1);
+    u.history.push({ t: Date.now(), gift: 'พิมพ์ ' + t.match, count: 1, coins: 0 });
+    toast(`${u.nickname} พิมพ์ ${t.match} → ${t.label} (เช็กสลิป)`); ding();
+  }
   save(); soon();
 }
 
-// ---------- connection (Euler Stream WebSocket) ----------
-const dbg = { types: {}, lastGift: null, last: null };
-function renderDebug() { const el = document.getElementById('dbgOut'); if (!el || !document.getElementById('dbg').open) return;
-  el.textContent = 'ประเภทข้อความที่ได้รับ:\n' + (Object.entries(dbg.types).map(([k, v]) => k + ' × ' + v).join('\n') || '(ยังไม่มี)') + '\n\nของขวัญล่าสุด (ดิบ):\n' + (dbg.lastGift ? JSON.stringify(dbg.lastGift).slice(0, 1500) : '(ยังไม่มี)') + '\n\nข้อความล่าสุด (ดิบ):\n' + (dbg.last ? JSON.stringify(dbg.last).slice(0, 800) : '-'); }
+// ================= เชื่อมต่อ Euler =================
 let ws = null, wantLive = false, retry = 0, demoT = null;
+const dbg = { types: {}, lastGift: null, last: null };
 const CLOSE = { 4404: 'ยังไม่ได้ไลฟ์ — เริ่มไลฟ์ก่อนแล้วกดเชื่อมต่อ', 4401: 'API key ไม่ถูกต้อง — เช็กในหน้าตั้งค่า', 4403: 'API key นี้ไม่มีสิทธิ์', 4429: 'เชื่อมต่อพร้อมกันเกินโควตา', 4005: 'ไลฟ์จบแล้ว', 4400: 'ชื่อผู้ใช้ไม่ถูกต้อง' };
 function connect() {
   const user = $('#uname').value.trim().replace(/^@/, '');
-  const key = S.config.signApiKey;
-  if (!user) return setStatus({ state: 'error', text: 'ใส่ชื่อ TikTok ก่อน' });
-  if (!key) { setStatus({ state: 'error', text: 'ยังไม่ได้ใส่ API key — ไปที่แท็บตั้งค่า' }); tab('settings'); return; }
-  stopAll(); S.config.username = user; save(); wantLive = true; open(user, key);
+  if (!user) return setStatus('error', 'ใส่ชื่อ TikTok ก่อน');
+  if (!S.config.signApiKey) { setStatus('error', 'ยังไม่ได้ใส่ API key — ไปที่แท็บตั้งค่า'); tab('settings'); return; }
+  stopAll(); S.config.username = user; save(); wantLive = true; openWs(user, S.config.signApiKey);
 }
-function open(user, key) {
-  setStatus({ state: 'connecting', text: 'กำลังเชื่อมต่อ @' + user + ' ...' });
+function openWs(user, key) {
+  setStatus('connecting', 'กำลังเชื่อมต่อ @' + user + ' …');
   ws = new WebSocket('wss://ws.eulerstream.com?uniqueId=' + encodeURIComponent('@' + user) + '&apiKey=' + encodeURIComponent(key) + '&features.schemaVersion=v2&features.bundleEvents=true');
-  ws.onopen = () => { retry = 0; setStatus({ state: 'live', text: 'เชื่อมต่อไลฟ์ @' + user + ' แล้ว ✅' }); keepAwake(); };
+  ws.onopen = () => { retry = 0; setStatus('live', 'กำลังไลฟ์ @' + user); keepAwake(); };
   ws.onmessage = e => {
     let m; try { m = JSON.parse(e.data); } catch { return; }
     for (const x of (m.messages || [m])) {
       const t = String(x.type || x.event || ''), d = x.data || x;
-      dbg.types[t] = (dbg.types[t] || 0) + 1;
+      dbg.types[t] = (dbg.types[t] || 0) + 1; dbg.last = x;
       if (/gift/i.test(t) && !/broadcast|panel|prompt|restriction|gallery/i.test(t)) { dbg.lastGift = d; onGift(d); }
       else if (/chat|comment/i.test(t)) onChat(d);
-      dbg.last = x;
     }
     renderDebug();
   };
   ws.onclose = e => {
     ws = null;
     if (!wantLive) return;
-    if (CLOSE[e.code]) { wantLive = false; return setStatus({ state: e.code === 4005 ? 'ended' : 'error', text: CLOSE[e.code] }); }
-    if (retry++ < 5) { setStatus({ state: 'connecting', text: 'หลุด กำลังต่อใหม่… (' + retry + ')' }); setTimeout(() => wantLive && open(user, key), 2000 * retry); }
-    else { wantLive = false; setStatus({ state: 'error', text: 'เชื่อมต่อไม่ได้ (รหัส ' + e.code + ') — กดเชื่อมต่อใหม่' }); }
+    if (CLOSE[e.code]) { wantLive = false; return setStatus(e.code === 4005 ? 'idle' : 'error', CLOSE[e.code]); }
+    if (retry++ < 5) { setStatus('connecting', 'หลุด กำลังต่อใหม่… (' + retry + ')'); setTimeout(() => wantLive && openWs(user, key), 2000 * retry); }
+    else { wantLive = false; setStatus('error', 'เชื่อมต่อไม่ได้ (รหัส ' + e.code + ') — กดเชื่อมต่อใหม่'); }
   };
 }
 function stopAll() { wantLive = false; if (ws) { ws.close(); ws = null; } clearInterval(demoT); demoT = null; streaks.clear(); }
 function demo() {
-  stopAll(); setStatus({ state: 'live', text: 'โหมดทดลอง (ข้อมูลปลอม) 🧪' }); tab('queue');
+  stopAll(); setStatus('live', 'โหมดทดลอง (ข้อมูลปลอม)'); tab('queue');
   const P = [['mint.ny', 'มิ้นท์'], ['boss_kk', 'บอส'], ['fah.sky', 'ฟ้า'], ['noon99', 'นุ่น'], ['jaa.p', 'จ๋า'], ['ton_t', 'ต้น']];
-  const Q = ['เขาจะกลับมาไหมคะ', 'งานใหม่จะได้ไหม', 'ดูความรักให้หน่อยค่ะ 1/5/40', 'เดือนนี้การเงินเป็นไงบ้าง', 'คนคุยจริงใจไหม', 'ขอดูด้วยค่ะ ฟรีได้ไหม', 'ย้ายงานดีไหมคะ'];
+  const Q = ['เขาจะกลับมาไหมคะ', 'งานใหม่จะได้ไหม', 'ดูความรักให้หน่อยค่ะ 1/5/40', 'เดือนนี้การเงินเป็นไงบ้าง', 'คนคุยจริงใจไหม', 'ขอดูด้วยค่ะ ฟรีได้ไหม', '💚 โอนแล้วค่ะ ดูเรื่องงาน'];
   const G = [['Rose', 1], ['Heart Me', 1], ['Doughnut', 30]];
   demoT = setInterval(() => {
     const [id, nickname] = P[Math.random() * P.length | 0], user = { uniqueId: id, nickname };
-    if (Math.random() < .4 && !['jaa.p', 'ton_t'].includes(id)) { const [n, c] = G[Math.random() * G.length | 0]; addGift(user, n, c, 1, ''); }
+    if (Math.random() < .35 && !['jaa.p', 'ton_t'].includes(id)) { const [n, c] = G[Math.random() * G.length | 0]; addGift(user, n, c, 1, ''); }
     else onChat({ user, comment: Q[Math.random() * Q.length | 0] });
-  }, 1500);
+  }, 1600);
 }
 let lock = null;
 async function keepAwake() { try { if ($('#awake').checked && navigator.wakeLock) lock = await navigator.wakeLock.request('screen'); } catch {} }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (ws || demoT)) keepAwake(); });
 
-// ================= UI =================
+// ================= หน้าจอ =================
 let filter = 'all', openUid = null;
 function $(s) { return document.querySelector(s); }
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const tierCfg = l => S.config.tiers.find(t => t.label === l) || { label: l, priority: 9, color: '#6b5f8f' };
-const left = (u, k) => (u.credits[k] || 0) - (u.used[k] || 0);
-const remaining = u => Object.keys(u.credits || {}).filter(k => left(u, k) > 0).sort((a, b) => tierCfg(a).priority - tierCfg(b).priority);
+const remaining = u => Object.keys(u.credits || {}).filter(k => left(u, k) > 0).sort((a, b) => tierIdx(a) - tierIdx(b));
 const ago = t => { const s = (Date.now() - t) / 1000 | 0; return s < 60 ? s + ' วิ' : s < 3600 ? (s / 60 | 0) + ' นาที' : (s / 3600 | 0) + ' ชม.'; };
-const avatar = u => u.avatar ? `<img class="av" src="${esc(u.avatar)}" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'av',textContent:'${esc((u.nickname || '?')[0])}'}))">` : `<div class="av">${esc((u.nickname || '?')[0])}</div>`;
+function avatar(u, ring) {
+  const st = ring ? ` style="--ring:${esc(ring)}"` : '';
+  const ch = esc((u.nickname || '?').trim()[0] || '?');
+  return u.avatar ? `<img class="av"${st} src="${esc(u.avatar)}" alt="" referrerpolicy="no-referrer" data-fallback="${ch}">` : `<div class="av"${st}>${ch}</div>`;
+}
+document.addEventListener('error', e => { const el = e.target; if (el.tagName === 'IMG' && el.dataset.fallback) { const d = document.createElement('div'); d.className = 'av'; d.style.cssText = el.style.cssText; d.textContent = el.dataset.fallback; el.replaceWith(d); } }, true);
 function chips(u) {
-  if (!u || !u.coins) return `<span class="chip none">ยังไม่ส่งของขวัญ</span>`;
+  if (!u || (!u.coins && !Object.keys(u.credits || {}).length)) return `<span class="chip none">ยังไม่ส่งของขวัญ</span>`;
   const r = remaining(u);
-  if (!r.length) return `<span class="chip used">ใช้สิทธิ์ครบแล้ว · ${u.coins}🪙</span>`;
-  return r.map(k => `<span class="chip" style="background:${esc(tierCfg(k).color)}">${esc(k)} ×${left(u, k)}</span>`).join('');
+  if (!r.length) return `<span class="chip used">ใช้สิทธิ์ครบแล้ว${u.coins ? ' · ' + u.coins + ' เหรียญ' : ''}</span>`;
+  return r.map(k => { const t = tierCfg(k); return `<span class="chip" style="background:${esc(t.color)}">${esc(k)} ×${left(u, k)}</span>` + (t.kind === 'text' ? `<span class="chip warn">เช็กสลิปก่อน</span>` : ''); }).join('');
+}
+const hasAny = u => u.coins || Object.keys(u.credits || {}).length;
+function queueList() {
+  return Object.values(S.users).filter(u => remaining(u).length).sort((a, b) => {
+    const ka = remaining(a)[0], kb = remaining(b)[0];
+    return (tierIdx(ka) - tierIdx(kb)) || ((a.since[ka] || 0) - (b.since[kb] || 0));
+  });
 }
 function renderQueue() {
-  const list = Object.values(S.users).filter(u => remaining(u).length)
-    .sort((a, b) => (tierCfg(remaining(a)[0]).priority - tierCfg(remaining(b)[0]).priority) || (a.firstGiftAt - b.firstGiftAt));
+  const list = queueList();
   const qn = $('#qn'); qn.hidden = !list.length; qn.textContent = list.length;
-  if (!list.length) { $('#queue').innerHTML = `<div class="empty">ยังไม่มีคนส่งของขวัญรอคิว 🔮<br><small>พอมีคนส่ง จะขึ้นที่นี่พร้อมคำถามล่าสุดของเขา</small></div>`; return; }
-  $('#queue').innerHTML = list.map((u, i) => {
-    const cm = S.chat.filter(m => m.uid === u.id).slice(-3);
-    return `<div class="card"><div class="row" data-open="${esc(u.id)}"><b style="color:var(--mut);width:18px">${i + 1}</b>${avatar(u)}
-      <div style="flex:1;min-width:0"><div class="nick">${esc(u.nickname)}</div><div class="uid">@${esc(u.id)} · ส่งรวม ${u.coins}🪙</div></div></div>
-      <div style="margin-top:6px">${chips(u)}</div>
-      <div class="qcomments">${cm.length ? cm.map(m => `<div>💬 ${esc(m.text)} <small>${ago(m.t)}</small></div>`).join('') : '<small>ยังไม่ได้พิมพ์คำถาม</small>'}</div>
-      <div class="row" style="flex-wrap:wrap;margin-top:6px">${remaining(u).map(k => `<button class="sm" style="background:${esc(tierCfg(k).color)};color:#fff" data-use="${esc(u.id)}" data-tier="${esc(k)}">✓ ตอบ ${esc(k)} แล้ว</button>`).join('')}</div></div>`;
+  $('#stQ').textContent = list.length;
+  $('#stC').textContent = Object.values(S.users).reduce((a, u) => a + (u.coins || 0), 0).toLocaleString();
+  $('#stP').textContent = Object.values(S.users).filter(hasAny).length;
+  if (!list.length) { $('#queue').innerHTML = `<div class="empty"><div class="moon">☾</div><h3 style="margin:0 0 4px;font-weight:500;color:var(--ink)">ยังไม่มีใครรอคิว</h3>พอมีคนส่งของขวัญหรือพิมพ์ 💚<br>จะขึ้นที่นี่พร้อมคำถามของเขา</div>`; return; }
+  $('#queue').innerHTML = `<div class="sec">ตอบคนนี้ก่อน</div>` + list.map((u, i) => {
+    const r = remaining(u), top = r[0], t = tierCfg(top);
+    const cm = S.chat.filter(m => m.uid === u.id).slice(i ? -1 : -3);
+    return (i === 1 ? `<div class="sec" style="margin-top:18px">คิวถัดไป</div>` : '') + `<article class="qcard ${i ? '' : 'top'}">
+      <span class="pos">#${i + 1} · รอ ${ago(u.since[top] || Date.now())}</span>
+      <div class="who" data-open="${esc(u.id)}">${avatar(u, t.color)}<div class="grow"><div class="nick">${esc(u.nickname)}</div><div class="uid">@${esc(u.id)}${u.coins ? ' · ส่งรวม ' + u.coins + ' เหรียญ' : ''}</div></div></div>
+      <div class="chips">${chips(u)}</div>
+      <div class="bubble">${cm.length ? cm.map(m => `<div>${esc(m.text)}<small class="mut">${ago(m.t)}</small></div>`).join('') : '<small class="mut">ยังไม่ได้พิมพ์คำถาม</small>'}</div>
+      <div class="actions">
+        <button data-use="${esc(u.id)}" data-tier="${esc(top)}" style="background:${esc(t.color)}">ตอบ ${esc(top)} แล้ว</button>
+        ${t.kind === 'text' ? `<button class="ghost" data-reject="${esc(u.id)}" data-tier="${esc(top)}">ไม่พบสลิป</button>` : ''}
+      </div></article>`;
   }).join('');
 }
 function passFilter(m) {
   const u = S.users[m.uid] || {}, q = $('#search').value.trim().toLowerCase();
   if (q && !`${u.nickname} ${m.uid}`.toLowerCase().includes(q)) return false;
-  if (filter === 'gift') return u.coins && remaining(u).length;
-  if (filter === 'none') return !u.coins;
+  if (filter === 'gift') return remaining(u).length;
+  if (filter === 'none') return !hasAny(u);
   return true;
 }
 function renderChat() {
   const arr = S.chat.filter(passFilter).slice(-200).reverse();
-  $('#chatList').innerHTML = arr.length ? arr.map(m => { const u = S.users[m.uid] || { id: m.uid, nickname: m.uid };
-    return `<div class="msg ${u.coins ? '' : 'nogift'}" data-open="${esc(u.id)}">${avatar(u)}<div style="flex:1;min-width:0"><span class="nick">${esc(u.nickname)}</span> ${chips(u)}<div class="t">${esc(m.text)}</div></div></div>`; }).join('') : `<div class="empty">ยังไม่มีแชท</div>`;
+  $('#chatList').innerHTML = arr.length ? arr.map(m => {
+    const u = S.users[m.uid] || { id: m.uid, nickname: m.uid };
+    return `<div class="msg ${hasAny(u) ? '' : 'nogift'}" data-open="${esc(u.id)}">${avatar(u)}<div class="grow"><div class="row" style="gap:6px;flex-wrap:wrap"><span class="nick" style="font-size:15px">${esc(u.nickname)}</span>${chips(u)}</div><div class="t">${esc(m.text)}</div></div></div>`;
+  }).join('') : `<div class="empty">ยังไม่มีแชท</div>`;
 }
 function openUser(uid) {
   const u = S.users[uid]; if (!u) return; openUid = uid;
   const cm = S.chat.filter(m => m.uid === uid).slice(-30).reverse();
-  $('#sheetIn').innerHTML = `<div class="row">${avatar(u)}<div style="flex:1"><div class="nick">${esc(u.nickname)}</div><div class="uid">@${esc(u.id)} · ส่งรวม ${u.coins}🪙</div></div><button class="ghost sm" data-close>ปิด</button></div>
-   <div style="margin:8px 0">${chips(u)}</div>
-   ${Object.keys(u.credits).map(k => `<div class="row" style="justify-content:space-between;margin:6px 0"><span>${esc(k)}: ได้ ${u.credits[k]} · ใช้ ${u.used[k] || 0} · <b>เหลือ ${left(u, k)}</b></span><span><button class="ghost sm" data-undo="${esc(uid)}" data-tier="${esc(k)}">↶</button> <button class="sm" data-use="${esc(uid)}" data-tier="${esc(k)}">ใช้ 1</button></span></div>`).join('')}
-   <b>ของขวัญที่ส่ง</b>${u.history.length ? u.history.slice().reverse().map(h => `<div class="uid" style="margin:3px 0">🎁 ${esc(h.gift)} ×${h.count} (${h.coins}🪙) · ${ago(h.t)}ที่แล้ว</div>`).join('') : '<div class="uid">ยังไม่เคยส่ง</div>'}
-   <b style="display:block;margin-top:10px">ข้อความ</b>${cm.map(m => `<div style="margin:4px 0">💬 ${esc(m.text)} <small>${ago(m.t)}</small></div>`).join('') || '<div class="uid">-</div>'}`;
+  const ks = Object.keys(u.credits).sort((a, b) => tierIdx(a) - tierIdx(b));
+  $('#sheetIn').innerHTML = `<div class="who">${avatar(u)}<div class="grow"><div class="nick">${esc(u.nickname)}</div><div class="uid">@${esc(u.id)}${u.coins ? ' · ส่งรวม ' + u.coins + ' เหรียญ' : ''}</div></div><button class="ghost sm" data-close>ปิด</button></div>
+   <div class="chips">${chips(u)}</div>
+   ${ks.length ? `<h3 style="font-size:16px;font-weight:500;margin:18px 0 4px">สิทธิ์</h3>` + ks.map(k => `<div class="row hist"><span class="grow">${esc(k)} · ได้ ${u.credits[k]} · ใช้ ${u.used[k] || 0}${u.rejected[k] ? ' · ไม่พบสลิป ' + u.rejected[k] : ''} · <b>เหลือ ${left(u, k)}</b></span><button class="ghost sm" data-undo="${esc(uid)}" data-tier="${esc(k)}" aria-label="ย้อน">↶</button><button class="sm" data-use="${esc(uid)}" data-tier="${esc(k)}">ใช้ 1</button></div>`).join('') : ''}
+   <h3 style="font-size:16px;font-weight:500;margin:18px 0 4px">ของขวัญที่ส่ง</h3>${u.history.length ? u.history.slice().reverse().map(h => `<div class="hist"><span class="grow">${esc(h.gift)} ×${h.count}${h.coins ? ' · ' + h.coins + ' เหรียญ' : ''}</span><small>${ago(h.t)}ที่แล้ว</small></div>`).join('') : '<div class="mut">ยังไม่เคยส่ง</div>'}
+   <h3 style="font-size:16px;font-weight:500;margin:18px 0 4px">ข้อความ</h3>${cm.map(m => `<div class="hist"><span class="grow">${esc(m.text)}</span><small>${ago(m.t)}</small></div>`).join('') || '<div class="mut">-</div>'}`;
   $('#sheet').classList.add('on');
 }
 const closeSheet = () => { $('#sheet').classList.remove('on'); openUid = null; };
-function useCredit(uid, k, undo) {
+function act(uid, k, kind) {
   const u = S.users[uid]; if (!u) return;
-  if (undo) { if ((u.used[k] || 0) > 0) u.used[k]--; } else if (left(u, k) > 0) u.used[k] = (u.used[k] || 0) + 1;
+  if (kind === 'undo') { if ((u.used[k] || 0) > 0) u.used[k]--; else if ((u.rejected[k] || 0) > 0) u.rejected[k]--; }
+  else if (left(u, k) > 0) { const f = kind === 'reject' ? 'rejected' : 'used'; u[f][k] = (u[f][k] || 0) + 1; }
+  if (left(u, k) > 0 && kind !== 'undo') u.since[k] = Date.now();
   save(); renderAll();
 }
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-use],[data-undo],[data-open],[data-close]'); if (!t) return;
-  if (t.dataset.use) { e.stopPropagation(); useCredit(t.dataset.use, t.dataset.tier); }
-  else if (t.dataset.undo) useCredit(t.dataset.undo, t.dataset.tier, true);
-  else if ('close' in t.dataset) closeSheet();
-  else if (t.dataset.open) openUser(t.dataset.open);
+  const t = e.target.closest('[data-use],[data-undo],[data-reject],[data-open],[data-close],[data-mv],[data-del]'); if (!t) return;
+  const d = t.dataset;
+  if (d.use) act(d.use, d.tier, 'use');
+  else if (d.reject) act(d.reject, d.tier, 'reject');
+  else if (d.undo) act(d.undo, d.tier, 'undo');
+  else if ('close' in d) closeSheet();
+  else if (d.mv) { S.config.tiers = readTiers(); const i = +d.mv, j = i + (+d.dir); if (j >= 0 && j < S.config.tiers.length) { [S.config.tiers[i], S.config.tiers[j]] = [S.config.tiers[j], S.config.tiers[i]]; } renderTiers(); }
+  else if (d.del) { S.config.tiers = readTiers(); S.config.tiers.splice(+d.del, 1); renderTiers(); }
+  else if (d.open) openUser(d.open);
 });
 $('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
 
-function recomputeCredits() {
-  for (const u of Object.values(S.users)) { u.credits = {}; for (const [g, n] of Object.entries(u.gifts)) { const t = tierOf(g), k = t ? t.label : 'อื่นๆ'; u.credits[k] = (u.credits[k] || 0) + n; } }
+// ---------- ตั้งค่า ----------
+function renderTiers() {
+  const n = S.config.tiers.length;
+  $('#tiers').innerHTML = S.config.tiers.map((t, i) => `<div class="tier">
+    <div class="rank">${i + 1}</div>
+    <div class="fields">
+      <input value="${esc(t.label)}" data-i="${i}" data-k="label" placeholder="ชื่อแพ็กเกจ" aria-label="ชื่อแพ็กเกจ">
+      <input value="${esc(t.match)}" data-i="${i}" data-k="match" ${t.kind === 'gift' ? 'list="giftNames" placeholder="ชื่อของขวัญ เช่น Rose"' : 'placeholder="คำที่พิมพ์ เช่น 💚"'} aria-label="ตัวจับ">
+      <div class="meta">${t.kind === 'gift' ? 'ของขวัญ' : 'พิมพ์คำในแชท (ต้องเช็กสลิป)'} · สี <input type="color" value="${esc(t.color)}" data-i="${i}" data-k="color" aria-label="สี"><button class="ghost sm" data-del="${i}" style="min-height:30px;padding:2px 10px;margin-left:auto">ลบ</button></div>
+    </div>
+    <div class="move"><button data-mv="${i}" data-dir="-1" ${i ? '' : 'disabled'} aria-label="เลื่อนขึ้น">▲</button><button data-mv="${i}" data-dir="1" ${i < n - 1 ? '' : 'disabled'} aria-label="เลื่อนลง">▼</button></div>
+  </div>`).join('');
 }
 function renderSettings() {
   $('#uname').value ||= S.config.username || '';
   $('#signKey').value = S.config.signApiKey || '';
   $('#giftNames').innerHTML = Object.keys(S.giftsSeen).map(g => `<option value="${esc(g)}">`).join('');
-  $('#tiers').innerHTML = S.config.tiers.map((t, i) => `<div class="tier"><input list="giftNames" value="${esc(t.gift)}" data-i="${i}" data-k="gift" placeholder="เช่น Rose"><input value="${esc(t.label)}" data-i="${i}" data-k="label"><input type="number" min="1" value="${+t.priority}" data-i="${i}" data-k="priority"><input type="color" value="${esc(t.color)}" data-i="${i}" data-k="color"></div>`).join('');
+  renderTiers();
   const seen = Object.entries(S.giftsSeen);
-  $('#seen').innerHTML = seen.length ? '<small>ของขวัญที่ได้รับแล้ว (ชื่อต้องพิมพ์ให้ตรง): </small>' + seen.map(([g, v]) => `<span class="chip used">${esc(g)} ${v.coins}🪙</span>`).join('') : '<small>💡 ไม่แน่ใจชื่อของขวัญ? รอให้มีคนส่งก่อน ชื่อจะขึ้นตรงนี้และในช่องให้เลือก</small>';
+  $('#seen').innerHTML = seen.length ? '<small>ของขวัญที่ได้รับแล้ว (ชื่อต้องพิมพ์ให้ตรง):</small><div class="chips" style="margin-top:6px">' + seen.map(([g, v]) => `<span class="chip used">${esc(g)} · ${v.coins} เหรียญ</span>`).join('') + '</div>' : '<small>ไม่แน่ใจชื่อของขวัญ? ไลฟ์ไปก่อน พอมีคนส่ง ชื่อจะขึ้นตรงนี้และในช่องให้เลือก</small>';
 }
 function readTiers() {
   const t = S.config.tiers.map(x => ({ ...x }));
-  document.querySelectorAll('#tiers input').forEach(el => { t[el.dataset.i][el.dataset.k] = el.dataset.k === 'priority' ? +el.value : el.value.trim(); });
+  document.querySelectorAll('#tiers input[data-k]').forEach(el => { t[el.dataset.i][el.dataset.k] = el.value.trim(); });
   return t.filter(x => x.label);
 }
-$('#addTier').onclick = () => { S.config.tiers = readTiers(); S.config.tiers.push({ gift: '', label: 'แพ็กเกจใหม่', priority: 4, color: '#3ddc97' }); renderSettings(); };
-$('#saveCfg').onclick = () => { S.config.tiers = readTiers(); S.config.signApiKey = $('#signKey').value.trim(); recomputeCredits(); save(); renderSettings(); renderAll(); if (sb && me) cloudSave(); else toast('บันทึกแล้ว ✅'); };
+$('#addGiftTier').onclick = () => { S.config.tiers = readTiers(); S.config.tiers.push({ kind: 'gift', match: '', label: 'แพ็กเกจใหม่', color: '#ff7eb6' }); renderTiers(); };
+$('#addTextTier').onclick = () => { S.config.tiers = readTiers(); S.config.tiers.push({ kind: 'text', match: '💚', label: 'โอน LINE', color: '#5fe3a7' }); renderTiers(); };
+$('#saveCfg').onclick = () => { S.config.tiers = readTiers(); S.config.signApiKey = $('#signKey').value.trim(); recomputeCredits(); save(); renderSettings(); renderAll(); if (sb && me) cloudSave(); else toast('บันทึกแล้ว'); };
 $('#demo').onclick = demo;
-$('#disc').onclick = () => { stopAll(); setStatus({ state: 'idle', text: 'ตัดการเชื่อมต่อแล้ว' }); };
+$('#discBtn').onclick = () => { stopAll(); setStatus('idle', 'หยุดเชื่อมต่อแล้ว'); };
 let armed = false;
 $('#reset').onclick = () => {
-  if (!armed) { armed = true; $('#reset').textContent = 'แตะอีกครั้งเพื่อยืนยันล้างข้อมูล'; setTimeout(() => { armed = false; $('#reset').textContent = 'ล้างข้อมูลไลฟ์นี้ (เริ่มไลฟ์ใหม่)'; }, 3000); return; }
-  Object.assign(S, emptyState()); streaks.clear(); save(); renderSettings(); renderAll(); armed = false; $('#reset').textContent = 'ล้างข้อมูลไลฟ์นี้ (เริ่มไลฟ์ใหม่)'; toast('ล้างแล้ว');
+  const b = $('#reset');
+  if (!armed) { armed = true; b.textContent = 'แตะอีกครั้งเพื่อยืนยัน'; setTimeout(() => { armed = false; b.textContent = 'ล้างข้อมูลไลฟ์นี้'; }, 3000); return; }
+  Object.assign(S, emptyState()); streaks.clear(); save(); renderSettings(); renderAll(); armed = false; b.textContent = 'ล้างข้อมูลไลฟ์นี้'; toast('ล้างข้อมูลแล้ว พร้อมไลฟ์รอบใหม่');
 };
 $('#btnConn').onclick = connect;
 $('#uname').addEventListener('keydown', e => { if (e.key === 'Enter') connect(); });
 
 function tab(name) {
-  document.querySelectorAll('nav button,.tab').forEach(x => x.classList.remove('on'));
-  document.querySelector(`nav button[data-tab=${name}]`).classList.add('on'); $('#' + name).classList.add('on');
+  document.querySelectorAll('.tabbar button,.view').forEach(x => x.classList.remove('on'));
+  document.querySelector(`.tabbar button[data-tab=${name}]`).classList.add('on'); $('#' + name).classList.add('on');
   if (name === 'settings') renderSettings();
+  window.scrollTo(0, 0);
 }
-document.querySelectorAll('nav button').forEach(b => b.onclick = () => tab(b.dataset.tab));
+document.querySelectorAll('.tabbar button').forEach(b => b.onclick = () => tab(b.dataset.tab));
 document.querySelectorAll('.filters button').forEach(b => b.onclick = () => { document.querySelectorAll('.filters button').forEach(x => x.classList.remove('on')); b.classList.add('on'); filter = b.dataset.f; renderChat(); });
 $('#search').oninput = renderChat;
 
-let tt; function toast(t) { document.querySelectorAll('.toast').forEach(e => e.remove()); const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); clearTimeout(tt); tt = setTimeout(() => d.remove(), 2600); }
-let actx; function ding() { if (!$('#sound').checked) return; try { actx ||= new AudioContext(); const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 880; o.connect(g); g.connect(actx.destination); g.gain.setValueAtTime(.15, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + .4); o.start(); o.stop(actx.currentTime + .4); } catch {} }
-function setStatus(s) { const el = $('#status'); el.textContent = s.text; el.className = s.state; }
+let tt; function toast(t) { document.querySelectorAll('.toast').forEach(e => e.remove()); const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); clearTimeout(tt); tt = setTimeout(() => d.remove(), 2800); }
+let actx; function ding() { if (!$('#sound').checked) return; try { actx ||= new AudioContext(); [880, 1320].forEach((f, i) => { const o = actx.createOscillator(), g = actx.createGain(), s = actx.currentTime + i * .09; o.frequency.value = f; o.connect(g); g.connect(actx.destination); g.gain.setValueAtTime(.12, s); g.gain.exponentialRampToValueAtTime(.001, s + .35); o.start(s); o.stop(s + .35); }); } catch {} }
+document.addEventListener('pointerdown', () => { try { actx ||= new AudioContext(); actx.resume(); } catch {} }, { once: true });
+function setStatus(state, text) {
+  const el = $('#status'); el.className = 'pill grow ' + state; el.querySelector('span').textContent = text;
+  const on = state === 'live' || state === 'connecting';
+  $('#connectRow').hidden = on; $('#discBtn').hidden = !on;
+}
+function renderDebug() {
+  const el = $('#dbgOut'); if (!$('#dbg').open) return;
+  el.textContent = 'ประเภทข้อความที่ได้รับ:\n' + (Object.entries(dbg.types).map(([k, v]) => k + ' × ' + v).join('\n') || '(ยังไม่มี)') + '\n\nของขวัญล่าสุด (ดิบ):\n' + (dbg.lastGift ? JSON.stringify(dbg.lastGift).slice(0, 1500) : '(ยังไม่มี)') + '\n\nข้อความล่าสุด (ดิบ):\n' + (dbg.last ? JSON.stringify(dbg.last).slice(0, 800) : '-');
+}
+$('#dbg').addEventListener('toggle', renderDebug);
+$('#dbgCopy').onclick = () => { navigator.clipboard?.writeText($('#dbgOut').textContent).then(() => toast('คัดลอกแล้ว'), () => toast('คัดลอกไม่ได้ — แคปหน้าจอแทน')); };
 function renderAll() { renderQueue(); renderChat(); if (openUid) openUser(openUid); }
 let raf; function soon() { cancelAnimationFrame(raf); raf = requestAnimationFrame(renderAll); }
-document.addEventListener('pointerdown', () => { try { actx ||= new AudioContext(); actx.resume(); } catch {} }, { once: true });
 setInterval(renderQueue, 30000);
-renderSettings(); renderAll();
 
-
-// ---------- บัญชี + Supabase ----------
+// ================= บัญชี + Supabase =================
 const sb = (window.SUPABASE_URL && window.SUPABASE_ANON_KEY && window.supabase) ? window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY) : null;
 let me = null;
 async function cloudLoad() {
-  if (!sb || !me) return;
   const { data, error } = await sb.from('tarot_settings').select('*').eq('user_id', me.id).maybeSingle();
   if (error) return toast('โหลดการตั้งค่าจากคลาวด์ไม่ได้: ' + error.message);
-  if (data) {
-    if (data.euler_key) S.config.signApiKey = data.euler_key;
-    if (Array.isArray(data.tiers) && data.tiers.length) S.config.tiers = data.tiers;
-    if (data.username) { S.config.username = data.username; $('#uname').value = data.username; }
-    recomputeCredits(); save(); renderSettings(); renderAll();
-    if (S.config.signApiKey) setStatus({ state: 'idle', text: 'พร้อมแล้ว — เริ่มไลฟ์แล้วกดเชื่อมต่อ' });
-  }
+  if (!data) return;
+  if (data.euler_key) S.config.signApiKey = data.euler_key;
+  if (Array.isArray(data.tiers) && data.tiers.length) S.config.tiers = migrateTiers(data.tiers);
+  if (data.username) { S.config.username = data.username; if (!ws) $('#uname').value = data.username; }
+  recomputeCredits(); save(); renderSettings(); renderAll();
+  if (S.config.signApiKey && !ws && !demoT) setStatus('idle', 'พร้อมแล้ว — เริ่มไลฟ์แล้วกดเชื่อมต่อ');
 }
 async function cloudSave() {
-  if (!sb || !me) return;
   const { error } = await sb.from('tarot_settings').upsert({ user_id: me.id, euler_key: S.config.signApiKey || null, tiers: S.config.tiers, username: S.config.username || null, updated_at: new Date().toISOString() });
-  toast(error ? 'บันทึกขึ้นคลาวด์ไม่ได้: ' + error.message : 'บันทึกแล้ว ☁️✅');
+  toast(error ? 'บันทึกขึ้นคลาวด์ไม่ได้: ' + error.message : 'บันทึกขึ้นคลาวด์แล้ว');
 }
 function setMe(user) {
   me = user || null;
   $('#login').classList.toggle('on', !!sb && !me);
   $('#acctCard').hidden = !me; $('#acctEmail').textContent = me?.email || '';
-  if (me) cloudLoad();
+  if (me) { cloudLoad(); maybeHelp(); }
 }
-const lgMsg = (t, ok) => { const el = $('#loginMsg'); el.textContent = t; el.style.color = ok ? 'var(--ok)' : 'var(--warn)'; };
-const thErr = m => /Invalid login/i.test(m) ? 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' : /not confirmed/i.test(m) ? 'ยังไม่ได้ยืนยันอีเมล — เช็กกล่องจดหมาย' : /already registered/i.test(m) ? 'อีเมลนี้สมัครแล้ว กดเข้าสู่ระบบได้เลย' : /fetch/i.test(m) ? 'ต่อเซิร์ฟเวอร์ไม่ได้ — เช็กเน็ต หรือค่าใน config.js' : m;
+const lgMsg = (t, ok) => { const el = $('#loginMsg'); el.textContent = t; el.style.color = ok ? 'var(--mint)' : 'var(--red)'; };
+const thErr = m => /Invalid login/i.test(m) ? 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' : /not confirmed/i.test(m) ? 'ยังไม่ได้ยืนยันอีเมล — เช็กกล่องจดหมาย' : /already registered/i.test(m) ? 'อีเมลนี้สมัครแล้ว กดเข้าสู่ระบบได้เลย' : /fetch/i.test(m) ? 'ต่อเซิร์ฟเวอร์ไม่ได้ — เช็กอินเทอร์เน็ต' : m;
 if (sb) {
   $('#loginForm').addEventListener('submit', async e => {
     e.preventDefault(); lgMsg('กำลังเข้าสู่ระบบ…', true);
@@ -409,55 +581,46 @@ if (sb) {
   sb.auth.onAuthStateChange((_e, session) => { if (!session) setMe(null); });
 }
 
-document.getElementById('dbg').addEventListener('toggle', renderDebug);
-document.getElementById('dbgCopy').onclick = () => { navigator.clipboard?.writeText(document.getElementById('dbgOut').textContent).then(() => toast('คัดลอกแล้ว'), () => toast('คัดลอกไม่ได้ — แคปหน้าจอแทน')); };
-// ---------- วิธีใช้ ----------
-const HELP = `<div class="row"><b style="flex:1;font-size:18px">วิธีใช้ คิวดูดวง 🔮</b><button class="ghost sm" data-close>ปิด</button></div>
-<div class="card" style="margin-top:10px"><b>ตั้งค่าครั้งแรก (ทำครั้งเดียว)</b>
-<ol style="padding-left:20px;margin:6px 0">
-<li>สมัครฟรีที่ <a href="https://www.eulerstream.com" style="color:var(--acc)">eulerstream.com</a> (แพ็กเกจ Community $0) แล้วคัดลอก <b>API key</b></li>
-<li>แท็บ <b>ตั้งค่า</b> → วาง key ในช่อง Euler Stream API key</li>
-<li>ผูกของขวัญกับแพ็กเกจ เช่น Heart Me = Yes/No, Doughnut = ตอบสั้น · ลำดับ 1 = ตอบก่อน</li>
+// ================= วิธีใช้ =================
+const HELP = `<div class="row"><h2 class="grow" style="margin:0;font-weight:500;font-size:22px">วิธีใช้คิวดูดวง</h2><button class="ghost sm" data-close>ปิด</button></div>
+<div class="card" style="margin-top:14px"><h3>ตั้งค่าครั้งแรก</h3><ol>
+<li>สมัครฟรีที่ <a href="https://www.eulerstream.com">eulerstream.com</a> แล้วคัดลอก API key มาวางในแท็บ <b>ตั้งค่า</b></li>
+<li>จัด <b>ลำดับแพ็กเกจ</b> บนสุด = ตอบก่อน (เช่น ลัดคิว → โอน LINE → ตอบสั้น → Yes/No)</li>
+<li>แพ็กเกจของขวัญ: ใส่ชื่อของขวัญ · แพ็กเกจพิมพ์คำ: ใส่คำ เช่น 💚 สำหรับคนโอนทาง LINE</li>
 <li>กด <b>บันทึกการตั้งค่า</b></li></ol>
-<small>ไม่รู้ชื่อของขวัญ? ไลฟ์ไปก่อน พอมีคนส่ง ชื่อจะขึ้นในหน้าตั้งค่าให้เลือก แล้วกดบันทึก ระบบจะคำนวณสิทธิ์ย้อนหลังให้</small></div>
-<div class="card"><b>ทุกครั้งที่ไลฟ์</b>
-<ol style="padding-left:20px;margin:6px 0">
-<li>เริ่มไลฟ์ใน TikTok ก่อน</li>
-<li>เปิดแอปนี้ (แนะนำมือถืออีกเครื่อง) ใส่ชื่อ TikTok แล้วกด <b>เชื่อมต่อ</b> — ขึ้นสีเขียว ✅ คือใช้ได้</li>
-<li>จะเริ่มไลฟ์รอบใหม่ ไปที่ตั้งค่า → <b>ล้างข้อมูลไลฟ์นี้</b></li></ol></div>
-<div class="card"><b>ระหว่างไลฟ์</b>
-<ul style="padding-left:20px;margin:6px 0">
-<li><b>คิวคำถาม</b> = เฉพาะคนที่ส่งของขวัญและยังมีสิทธิ์ เรียงลัดคิวก่อน มีคำถามล่าสุดให้อ่าน</li>
-<li>ตอบเสร็จ กด <b>✓ ตอบ…แล้ว</b> สิทธิ์ลด 1 (กดผิด? แตะชื่อแล้วกด ↶)</li>
-<li><b>แชททั้งหมด</b> = ป้ายสี = มีสิทธิ์ · ป้ายแดง "ยังไม่ส่งของขวัญ" = พิมพ์อย่างเดียว · กด "มีสิทธิ์ถาม" เพื่อซ่อนคนไม่ส่ง</li>
-<li>แตะชื่อใครก็ได้ = ดูของขวัญและข้อความทั้งหมดของคนนั้น</li>
-<li>มีของขวัญเข้า จะมีเสียงดิ๊ง + แจ้งเตือนด้านล่าง</li></ul></div>
-<div class="card"><b>ลองก่อนไลฟ์จริง</b><br>ตั้งค่า → <b>🧪 ลองโหมดทดลอง</b> จะมีคนปลอมพิมพ์และส่งของขวัญให้ดู<br><small>อย่าลืมกด "ล้างข้อมูลไลฟ์นี้" หลังลองเสร็จ</small></div>
-<div class="card"><b>ถ้าเชื่อมต่อไม่ได้</b><ul style="padding-left:20px;margin:6px 0">
-<li>"ยังไม่ได้ไลฟ์" → เริ่มไลฟ์ก่อนแล้วกดใหม่</li><li>"API key ไม่ถูกต้อง" → คัดลอก key ใหม่</li>
-<li>อย่าสลับไปแอปอื่นนาน มือถืออาจตัดการเชื่อมต่อ ถ้าหลุดกดเชื่อมต่อใหม่ได้ ข้อมูลไม่หาย</li></ul></div>`;
+<small>ไม่รู้ชื่อของขวัญ? ไลฟ์ไปก่อน ชื่อจะขึ้นในหน้าตั้งค่าให้เลือก บันทึกแล้วระบบคิดสิทธิ์ย้อนหลังให้</small></div>
+<div class="card"><h3>ทุกครั้งที่ไลฟ์</h3><ol>
+<li>เริ่มไลฟ์ใน TikTok ก่อน</li><li>ใส่ชื่อหลัง @ (เช่น tarot.diary19) แล้วกด <b>เชื่อมต่อ</b> — จุดเขียวกะพริบ = ใช้ได้</li>
+<li>จบไลฟ์ ไปตั้งค่า → <b>ล้างข้อมูลไลฟ์นี้</b></li></ol></div>
+<div class="card"><h3>ระหว่างไลฟ์</h3><ul>
+<li>การ์ดใหญ่บนสุด = คนที่ต้องตอบตอนนี้ ตอบเสร็จกด <b>ตอบ…แล้ว</b></li>
+<li>คนพิมพ์ 💚 จะขึ้นป้าย <b>เช็กสลิปก่อน</b> ถ้าไม่เจอสลิปใน LINE OA กด <b>ไม่พบสลิป</b></li>
+<li>พิมพ์ 💚 ซ้ำๆ ได้แค่ 1 สิทธิ์ จนกว่าจะตอบหรือกดไม่พบสลิป</li>
+<li>แตะชื่อใครก็ได้ = ดูประวัติ · กดผิดกด ↶</li></ul></div>
+<div class="card"><h3>ลองก่อนไลฟ์จริง</h3>ตั้งค่า → <b>ลองโหมดทดลอง</b> แล้วอย่าลืมล้างข้อมูลหลังลอง</div>`;
 function showHelp() { openUid = null; $('#sheetIn').innerHTML = HELP; $('#sheet').classList.add('on'); }
+function maybeHelp() { try { if (!localStorage.getItem('tarotGift.seenHelp2')) { showHelp(); localStorage.setItem('tarotGift.seenHelp2', '1'); } } catch {} }
 $('#helpBtn').onclick = showHelp;
-try { if (!localStorage.getItem('tarotGift.seenHelp')) { showHelp(); localStorage.setItem('tarotGift.seenHelp', '1'); } } catch {}
+if (!sb) maybeHelp();
 
-// ---------- ปุ่มย้อนกลับ (Samsung/Android) ไม่ให้เด้งออกแอป ----------
+// ================= ปุ่มย้อนกลับ =================
 let exitArmed = false;
-history.replaceState({ root: 1 }, '');
-history.pushState({ guard: 1 }, '');
+history.replaceState({ root: 1 }, ''); history.pushState({ guard: 1 }, '');
 window.addEventListener('popstate', () => {
-  const curTab = document.querySelector('nav button.on')?.dataset.tab;
+  const cur = document.querySelector('.tabbar button.on')?.dataset.tab;
   if ($('#sheet').classList.contains('on')) closeSheet();
-  else if (curTab !== 'queue') tab('queue');
+  else if (cur !== 'queue') tab('queue');
   else if (!exitArmed) { exitArmed = true; toast('กดย้อนกลับอีกครั้งเพื่อออกจากแอป'); setTimeout(() => exitArmed = false, 2000); }
   else { history.back(); return; }
   history.pushState({ guard: 1 }, '');
 });
 
-if (!S.config.signApiKey) setStatus({ state: 'idle', text: 'เริ่มต้น: ใส่ Euler API key ที่แท็บตั้งค่า แล้วกดเชื่อมต่อ' });
+recomputeCredits(); renderSettings(); renderAll();
+setStatus('idle', S.config.signApiKey ? 'พร้อมแล้ว — เริ่มไลฟ์แล้วกดเชื่อมต่อ' : 'ใส่ Euler API key ที่แท็บตั้งค่าก่อน');
 }
 </script>
 <script>
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 let deferredInstall = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; const b = document.getElementById('installBtn'); b.hidden = false;
   b.onclick = async () => { b.hidden = true; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; }; });
