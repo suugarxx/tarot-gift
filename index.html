@@ -331,18 +331,27 @@ function onChat(d) {
 
 // ================= เชื่อมต่อ Euler =================
 let ws = null, wantLive = false, retry = 0, demoT = null;
+const LIVE = 'tarotGift.live';
+const setLive = u => { try { localStorage.setItem(LIVE, JSON.stringify({ user: u, t: Date.now() })); } catch {} };
+const clearLive = () => { try { localStorage.removeItem(LIVE); } catch {} };
+const getLive = () => { try { const v = JSON.parse(localStorage.getItem(LIVE)); return v && Date.now() - v.t < 8 * 3600e3 ? v : null; } catch { return null; } };
+function resume() {
+  const v = getLive();
+  if (!v || ws || demoT || !S.config.signApiKey) return;
+  $('#uname').value = v.user; wantLive = true; retry = 0; openWs(v.user, S.config.signApiKey);
+}
 const dbg = { types: {}, lastGift: null, last: null };
 const CLOSE = { 4404: 'ยังไม่ได้ไลฟ์ — เริ่มไลฟ์ก่อนแล้วกดเชื่อมต่อ', 4401: 'API key ไม่ถูกต้อง — เช็กในหน้าตั้งค่า', 4403: 'API key นี้ไม่มีสิทธิ์', 4429: 'เชื่อมต่อพร้อมกันเกินโควตา', 4005: 'ไลฟ์จบแล้ว', 4400: 'ชื่อผู้ใช้ไม่ถูกต้อง' };
 function connect() {
   const user = $('#uname').value.trim().replace(/^@/, '');
   if (!user) return setStatus('error', 'ใส่ชื่อ TikTok ก่อน');
   if (!S.config.signApiKey) { setStatus('error', 'ยังไม่ได้ใส่ API key — ไปที่แท็บตั้งค่า'); tab('settings'); return; }
-  stopAll(); S.config.username = user; save(); wantLive = true; openWs(user, S.config.signApiKey);
+  stopAll(); S.config.username = user; save(); setLive(user); wantLive = true; openWs(user, S.config.signApiKey);
 }
 function openWs(user, key) {
   setStatus('connecting', 'กำลังเชื่อมต่อ @' + user + ' …');
   ws = new WebSocket('wss://ws.eulerstream.com?uniqueId=' + encodeURIComponent('@' + user) + '&apiKey=' + encodeURIComponent(key) + '&features.schemaVersion=v2&features.bundleEvents=true');
-  ws.onopen = () => { retry = 0; setStatus('live', 'กำลังไลฟ์ @' + user); keepAwake(); };
+  ws.onopen = () => { retry = 0; setLive(user); setStatus('live', 'กำลังไลฟ์ @' + user); keepAwake(); };
   ws.onmessage = e => {
     let m; try { m = JSON.parse(e.data); } catch { return; }
     for (const x of (m.messages || [m])) {
@@ -356,14 +365,14 @@ function openWs(user, key) {
   ws.onclose = e => {
     ws = null;
     if (!wantLive) return;
-    if (CLOSE[e.code]) { wantLive = false; return setStatus(e.code === 4005 ? 'idle' : 'error', CLOSE[e.code]); }
+    if (CLOSE[e.code]) { wantLive = false; if (e.code !== 4429) clearLive(); return setStatus(e.code === 4005 ? 'idle' : 'error', CLOSE[e.code]); }
     if (retry++ < 5) { setStatus('connecting', 'หลุด กำลังต่อใหม่… (' + retry + ')'); setTimeout(() => wantLive && openWs(user, key), 2000 * retry); }
-    else { wantLive = false; setStatus('error', 'เชื่อมต่อไม่ได้ (รหัส ' + e.code + ') — กดเชื่อมต่อใหม่'); }
+    else { wantLive = false; setStatus('error', 'เชื่อมต่อไม่ได้ (รหัส ' + e.code + ') — กดเชื่อมต่อใหม่ หรือกลับเข้าแอปจะลองให้อีกครั้ง'); }
   };
 }
 function stopAll() { wantLive = false; if (ws) { ws.close(); ws = null; } clearInterval(demoT); demoT = null; streaks.clear(); }
 function demo() {
-  stopAll(); setStatus('live', 'โหมดทดลอง (ข้อมูลปลอม)'); tab('queue');
+  stopAll(); clearLive(); setStatus('live', 'โหมดทดลอง (ข้อมูลปลอม)'); tab('queue');
   const P = [['mint.ny', 'มิ้นท์'], ['boss_kk', 'บอส'], ['fah.sky', 'ฟ้า'], ['noon99', 'นุ่น'], ['jaa.p', 'จ๋า'], ['ton_t', 'ต้น']];
   const Q = ['เขาจะกลับมาไหมคะ', 'งานใหม่จะได้ไหม', 'ดูความรักให้หน่อยค่ะ 1/5/40', 'เดือนนี้การเงินเป็นไงบ้าง', 'คนคุยจริงใจไหม', 'ขอดูด้วยค่ะ ฟรีได้ไหม', '💚 โอนแล้วค่ะ ดูเรื่องงาน'];
   const G = [['Rose', 1], ['Heart Me', 1], ['Doughnut', 30]];
@@ -375,7 +384,8 @@ function demo() {
 }
 let lock = null;
 async function keepAwake() { try { if ($('#awake').checked && navigator.wakeLock) lock = await navigator.wakeLock.request('screen'); } catch {} }
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (ws || demoT)) keepAwake(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') return; if (ws || demoT) keepAwake(); else resume(); });
+window.addEventListener('online', () => resume());
 
 // ================= หน้าจอ =================
 let filter = 'all', openUid = null;
@@ -499,7 +509,7 @@ $('#addGiftTier').onclick = () => { S.config.tiers = readTiers(); S.config.tiers
 $('#addTextTier').onclick = () => { S.config.tiers = readTiers(); S.config.tiers.push({ kind: 'text', match: '💚', label: 'โอน LINE', color: '#5fe3a7' }); renderTiers(); };
 $('#saveCfg').onclick = () => { S.config.tiers = readTiers(); S.config.signApiKey = $('#signKey').value.trim(); recomputeCredits(); save(); renderSettings(); renderAll(); if (sb && me) cloudSave(); else toast('บันทึกแล้ว'); };
 $('#demo').onclick = demo;
-$('#discBtn').onclick = () => { stopAll(); setStatus('idle', 'หยุดเชื่อมต่อแล้ว'); };
+$('#discBtn').onclick = () => { stopAll(); clearLive(); setStatus('idle', 'หยุดเชื่อมต่อแล้ว'); };
 let armed = false;
 $('#reset').onclick = () => {
   const b = $('#reset');
@@ -549,6 +559,7 @@ async function cloudLoad() {
   if (data.username) { S.config.username = data.username; if (!ws) $('#uname').value = data.username; }
   recomputeCredits(); save(); renderSettings(); renderAll();
   if (S.config.signApiKey && !ws && !demoT) setStatus('idle', 'พร้อมแล้ว — เริ่มไลฟ์แล้วกดเชื่อมต่อ');
+  resume();
 }
 async function cloudSave() {
   const { error } = await sb.from('tarot_settings').upsert({ user_id: me.id, euler_key: S.config.signApiKey || null, tiers: S.config.tiers, username: S.config.username || null, updated_at: new Date().toISOString() });
@@ -576,7 +587,7 @@ if (sb) {
     if (error) return lgMsg(thErr(error.message));
     if (data.session) { lgMsg(''); setMe(data.user); } else lgMsg('สมัครแล้ว! เปิดอีเมลเพื่อยืนยัน แล้วกลับมากดเข้าสู่ระบบ', true);
   };
-  $('#logoutBtn').onclick = async () => { await sb.auth.signOut(); stopAll(); S.config.signApiKey = ''; save(); renderSettings(); setMe(null); };
+  $('#logoutBtn').onclick = async () => { await sb.auth.signOut(); stopAll(); clearLive(); S.config.signApiKey = ''; save(); renderSettings(); setMe(null); };
   sb.auth.getSession().then(({ data }) => setMe(data.session?.user));
   sb.auth.onAuthStateChange((_e, session) => { if (!session) setMe(null); });
 }
@@ -617,6 +628,7 @@ window.addEventListener('popstate', () => {
 
 recomputeCredits(); renderSettings(); renderAll();
 setStatus('idle', S.config.signApiKey ? 'พร้อมแล้ว — เริ่มไลฟ์แล้วกดเชื่อมต่อ' : 'ใส่ Euler API key ที่แท็บตั้งค่าก่อน');
+resume();
 }
 </script>
 <script>
