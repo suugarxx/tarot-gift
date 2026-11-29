@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>🔮 Tarot Gift Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#17122a">
+<style>
+:root{--bg:#17122a;--card:#221a3d;--card2:#2c2350;--txt:#f3eefe;--mut:#a99cc9;--line:#3a2f63;--ok:#3ddc97;--warn:#ff6b6b;--acc:#c49bff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:'Noto Sans Thai',system-ui,sans-serif;font-size:15px}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,#1d1636,#17122aee);padding:10px 12px 0;border-bottom:1px solid var(--line)}
+.row{display:flex;gap:8px;align-items:center}
+input,select{background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:9px 10px;font:inherit;min-width:0}
+button{font:inherit;border:0;border-radius:10px;padding:9px 12px;background:var(--acc);color:#1a1030;font-weight:700;cursor:pointer}
+button.ghost{background:var(--card2);color:var(--txt);border:1px solid var(--line);font-weight:600}
+button.sm{padding:6px 10px;font-size:13px}
+#status{font-size:12.5px;color:var(--mut);margin:6px 2px}
+#status.live{color:var(--ok)}#status.error{color:var(--warn)}
+nav{display:flex;margin-top:4px}
+nav button{flex:1;background:none;color:var(--mut);border-radius:0;border-bottom:3px solid transparent;padding:10px 0}
+nav button.on{color:var(--txt);border-color:var(--acc)}
+.badge-n{background:var(--warn);color:#fff;border-radius:99px;padding:0 7px;font-size:12px;margin-left:4px}
+main{padding:10px 10px 90px}
+.tab{display:none}.tab.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:8px}
+.av{width:36px;height:36px;border-radius:50%;background:var(--card2);flex:none;object-fit:cover;display:grid;place-items:center;font-weight:700}
+.nick{font-weight:700}.uid{color:var(--mut);font-size:12px}
+.chip{display:inline-block;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:700;margin:2px 3px 0 0;color:#fff}
+.chip.none{background:transparent;border:1.5px dashed var(--warn);color:var(--warn)}
+.chip.used{background:#3a3456;color:#b9b0d6}
+.msg{display:flex;gap:9px;padding:8px 6px;border-bottom:1px solid var(--line)}
+.msg.nogift{opacity:.55}
+.msg .t{margin-top:2px;word-break:break-word}
+.filters{display:flex;gap:6px;margin-bottom:8px;overflow:auto}
+.filters button{white-space:nowrap}
+.filters button.on{background:var(--acc);color:#1a1030}
+.qcomments{margin:6px 0 4px;padding-left:10px;border-left:3px solid var(--line);color:#ddd3f7;font-size:14px}
+.qcomments div{margin:2px 0}
+.empty{color:var(--mut);text-align:center;padding:30px 10px}
+.sheet{position:fixed;inset:0;background:#000a;display:none;z-index:20;align-items:flex-end}
+.sheet.on{display:flex}
+.sheet .in{background:var(--bg);width:100%;max-height:85vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px;border-top:1px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#2b1f52;border:1px solid var(--acc);padding:10px 14px;border-radius:12px;z-index:30;font-weight:600;box-shadow:0 6px 30px #0008;animation:pop .25s}
+@keyframes pop{from{transform:translate(-50%,20px);opacity:0}}
+label{font-size:13px;color:var(--mut);display:block;margin:10px 0 4px}
+.tier{display:grid;grid-template-columns:1fr 1fr 54px 40px;gap:6px;margin-bottom:6px}
+.tier input[type=color]{padding:2px;height:40px}
+small{color:var(--mut)}
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <input id="uname" placeholder="ชื่อ TikTok เช่น tarot.diary" style="flex:1">
+    <button id="btnConn">เชื่อมต่อ</button>
+  </div>
+  <div id="status">ยังไม่ได้เชื่อมต่อ</div>
+  <nav>
+    <button data-tab="queue" class="on">คิวคำถาม<span id="qn" class="badge-n" hidden></span></button>
+    <button data-tab="chat">แชททั้งหมด</button>
+    <button data-tab="settings">ตั้งค่า</button>
+  </nav>
+</header>
+
+<main>
+  <section id="queue" class="tab on"></section>
+
+  <section id="chat" class="tab">
+    <div class="filters">
+      <button class="ghost sm on" data-f="all">ทั้งหมด</button>
+      <button class="ghost sm" data-f="gift">มีสิทธิ์ถาม</button>
+      <button class="ghost sm" data-f="none">ยังไม่ส่ง</button>
+      <input id="search" placeholder="ค้นหาชื่อ…" style="flex:1;min-width:110px;padding:6px 10px">
+    </div>
+    <div id="chatList"></div>
+  </section>
+
+  <section id="settings" class="tab">
+    <div class="card">
+      <b>แพ็กเกจคำถาม (ของขวัญ → สิทธิ์)</b><br>
+      <small>ของขวัญ 1 ชิ้น = ถามได้ 1 ครั้ง · ลำดับ 1 = ตอบก่อน · ของขวัญที่ไม่ได้ตั้งไว้จะนับเป็น "อื่นๆ"</small>
+      <div style="display:grid;grid-template-columns:1fr 1fr 54px 40px;gap:6px;margin-top:10px;font-size:12px;color:var(--mut)"><span>ชื่อของขวัญ</span><span>ชื่อแพ็กเกจ</span><span>ลำดับ</span><span>สี</span></div>
+      <div id="tiers"></div>
+      <datalist id="giftNames"></datalist>
+      <button class="ghost sm" id="addTier">+ เพิ่มแพ็กเกจ</button>
+      <div id="seen" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <label>Euler Stream API key (จำเป็น · สมัครฟรีที่ <a href="https://www.eulerstream.com" style="color:var(--acc)">eulerstream.com</a> แพ็กเกจ Community $0)</label>
+      <input id="signKey" style="width:100%" placeholder="วาง API key ตรงนี้">
+      <label><input type="checkbox" id="sound" checked style="width:auto"> เสียงเตือนเมื่อมีของขวัญ</label>
+      <label><input type="checkbox" id="awake" checked style="width:auto"> ไม่ให้จอดับระหว่างไลฟ์</label>
+    </div>
+    <button id="saveCfg" style="width:100%">บันทึกการตั้งค่า</button>
+    <div class="row" style="margin-top:14px">
+      <button class="ghost" id="demo" style="flex:1">🧪 ลองโหมดทดลอง</button>
+      <button class="ghost" id="disc" style="flex:1">ตัดการเชื่อมต่อ</button>
+    </div>
+    <button class="ghost" id="reset" style="width:100%;margin-top:8px;color:var(--warn)">ล้างข้อมูลไลฟ์นี้ (เริ่มไลฟ์ใหม่)</button>
+  </section>
+</main>
+
+<div class="sheet" id="sheet"><div class="in" id="sheetIn"></div></div>
+
+<script>
+{
+// ================= engine (ทำงานในเบราว์เซอร์ทั้งหมด) =================
+const LS = 'tarotGift.v1';
+const defaultConfig = {
+  username: '', signApiKey: '',
+  tiers: [
+    { gift: 'Heart Me', label: 'Yes / No', priority: 3, color: '#ff4d8d' },
+    { gift: 'Doughnut', label: 'คำถามปกติ ตอบสั้น', priority: 2, color: '#ffb02e' },
+    { gift: '', label: 'ลัดคิว เจาะลึก', priority: 1, color: '#7c5cff' },
+  ],
+};
+const emptyState = () => ({ users: {}, chat: [], giftsSeen: {} });
+let S = { config: structuredClone(defaultConfig), ...emptyState() };
+try { const d = JSON.parse(localStorage.getItem(LS)); if (d) S = { ...S, ...d, config: { ...defaultConfig, ...d.config } }; } catch {}
+let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(LS, JSON.stringify({ ...S, chat: S.chat.slice(-800) })); } catch {} }, 400); };
+
+const img = i => i?.url?.[0] || i?.urlList?.[0] || '';
+function normUser(u = {}) {
+  const id = u.uniqueId || u.displayId || u.userId || u.id || 'unknown';
+  return { id: String(id), nickname: u.nickname || id, avatar: img(u.profilePicture) || img(u.avatarThumb) };
+}
+function getUser(raw) {
+  const n = normUser(raw);
+  const u = S.users[n.id] ||= { ...n, coins: 0, gifts: {}, credits: {}, used: {}, history: [], firstGiftAt: null };
+  u.nickname = n.nickname; if (n.avatar) u.avatar = n.avatar;
+  return u;
+}
+const tierOf = g => S.config.tiers.find(t => t.gift && t.gift.toLowerCase() === String(g).toLowerCase());
+const streaks = new Map();
+
+function addGift(raw, name, coins, count, image) {
+  if (count <= 0) return;
+  const u = getUser(raw);
+  u.coins += coins * count;
+  u.gifts[name] = (u.gifts[name] || 0) + count;
+  const t = tierOf(name), k = t ? t.label : 'อื่นๆ';
+  u.credits[k] = (u.credits[k] || 0) + count;
+  u.firstGiftAt ??= Date.now();
+  u.history.push({ t: Date.now(), gift: name, count, coins: coins * count });
+  if (u.history.length > 60) u.history.shift();
+  S.giftsSeen[name] = { coins, image };
+  toast(`🎁 ${u.nickname} ส่ง ${name} ×${count} → ${k}`); ding(); save(); soon();
+}
+function onGift(d) {
+  const g = d.giftDetails || d.gift || {};
+  const name = g.giftName || g.name || d.giftName || ('Gift#' + d.giftId);
+  const coins = g.diamondCount ?? d.diamondCount ?? 0;
+  const image = img(g.giftImage) || img(g.image) || img(g.icon);
+  const combo = g.combo === true || g.giftType === 1 || g.type === 1;
+  const rep = d.repeatCount || d.comboCount || 1;
+  const user = d.user || {};
+  if (!combo) return addGift(user, name, coins, rep, image);
+  const key = normUser(user).id + '|' + d.giftId + '|' + (d.groupId || '');
+  const last = streaks.get(key) || 0;
+  streaks.set(key, rep);
+  addGift(user, name, coins, rep >= last ? rep - last : rep, image);
+  if (d.repeatEnd) streaks.delete(key);
+}
+function onChat(d) {
+  const u = getUser(d.user || {});
+  S.chat.push({ t: Date.now(), uid: u.id, text: d.comment ?? d.content ?? '' });
+  if (S.chat.length > 1500) S.chat.splice(0, S.chat.length - 1500);
+  save(); soon();
+}
+
+// ---------- connection (Euler Stream WebSocket) ----------
+let ws = null, wantLive = false, retry = 0, demoT = null;
+const CLOSE = { 4404: 'ยังไม่ได้ไลฟ์ — เริ่มไลฟ์ก่อนแล้วกดเชื่อมต่อ', 4401: 'API key ไม่ถูกต้อง — เช็กในหน้าตั้งค่า', 4403: 'API key นี้ไม่มีสิทธิ์', 4429: 'เชื่อมต่อพร้อมกันเกินโควตา', 4005: 'ไลฟ์จบแล้ว', 4400: 'ชื่อผู้ใช้ไม่ถูกต้อง' };
+function connect() {
+  const user = $('#uname').value.trim().replace(/^@/, '');
+  const key = S.config.signApiKey;
+  if (!user) return setStatus({ state: 'error', text: 'ใส่ชื่อ TikTok ก่อน' });
+  if (!key) { setStatus({ state: 'error', text: 'ยังไม่ได้ใส่ API key — ไปที่แท็บตั้งค่า' }); tab('settings'); return; }
+  stopAll(); S.config.username = user; save(); wantLive = true; open(user, key);
+}
+function open(user, key) {
+  setStatus({ state: 'connecting', text: 'กำลังเชื่อมต่อ @' + user + ' ...' });
+  ws = new WebSocket('wss://ws.eulerstream.com?uniqueId=' + encodeURIComponent('@' + user) + '&apiKey=' + encodeURIComponent(key));
+  ws.onopen = () => { retry = 0; setStatus({ state: 'live', text: 'เชื่อมต่อไลฟ์ @' + user + ' แล้ว ✅' }); keepAwake(); };
+  ws.onmessage = e => {
+    let m; try { m = JSON.parse(e.data); } catch { return; }
+    for (const x of (m.messages || [m])) {
+      if (x.type === 'WebcastGiftMessage') onGift(x.data);
+      else if (x.type === 'WebcastChatMessage') onChat(x.data);
+    }
+  };
+  ws.onclose = e => {
+    ws = null;
+    if (!wantLive) return;
+    if (CLOSE[e.code]) { wantLive = false; return setStatus({ state: e.code === 4005 ? 'ended' : 'error', text: CLOSE[e.code] }); }
+    if (retry++ < 5) { setStatus({ state: 'connecting', text: 'หลุด กำลังต่อใหม่… (' + retry + ')' }); setTimeout(() => wantLive && open(user, key), 2000 * retry); }
+    else { wantLive = false; setStatus({ state: 'error', text: 'เชื่อมต่อไม่ได้ (รหัส ' + e.code + ') — กดเชื่อมต่อใหม่' }); }
+  };
+}
+function stopAll() { wantLive = false; if (ws) { ws.close(); ws = null; } clearInterval(demoT); demoT = null; streaks.clear(); }
+function demo() {
+  stopAll(); setStatus({ state: 'live', text: 'โหมดทดลอง (ข้อมูลปลอม) 🧪' }); tab('queue');
+  const P = [['mint.ny', 'มิ้นท์'], ['boss_kk', 'บอส'], ['fah.sky', 'ฟ้า'], ['noon99', 'นุ่น'], ['jaa.p', 'จ๋า'], ['ton_t', 'ต้น']];
+  const Q = ['เขาจะกลับมาไหมคะ', 'งานใหม่จะได้ไหม', 'ดูความรักให้หน่อยค่ะ 1/5/40', 'เดือนนี้การเงินเป็นไงบ้าง', 'คนคุยจริงใจไหม', 'ขอดูด้วยค่ะ ฟรีได้ไหม', 'ย้ายงานดีไหมคะ'];
+  const G = [['Rose', 1], ['Heart Me', 1], ['Doughnut', 30]];
+  demoT = setInterval(() => {
+    const [id, nickname] = P[Math.random() * P.length | 0], user = { uniqueId: id, nickname };
+    if (Math.random() < .4 && !['jaa.p', 'ton_t'].includes(id)) { const [n, c] = G[Math.random() * G.length | 0]; addGift(user, n, c, 1, ''); }
+    else onChat({ user, comment: Q[Math.random() * Q.length | 0] });
+  }, 1500);
+}
+let lock = null;
+async function keepAwake() { try { if ($('#awake').checked && navigator.wakeLock) lock = await navigator.wakeLock.request('screen'); } catch {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && (ws || demoT)) keepAwake(); });
+
+// ================= UI =================
+let filter = 'all', openUid = null;
+function $(s) { return document.querySelector(s); }
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const tierCfg = l => S.config.tiers.find(t => t.label === l) || { label: l, priority: 9, color: '#6b5f8f' };
+const left = (u, k) => (u.credits[k] || 0) - (u.used[k] || 0);
+const remaining = u => Object.keys(u.credits || {}).filter(k => left(u, k) > 0).sort((a, b) => tierCfg(a).priority - tierCfg(b).priority);
+const ago = t => { const s = (Date.now() - t) / 1000 | 0; return s < 60 ? s + ' วิ' : s < 3600 ? (s / 60 | 0) + ' นาที' : (s / 3600 | 0) + ' ชม.'; };
+const avatar = u => u.avatar ? `<img class="av" src="${esc(u.avatar)}" referrerpolicy="no-referrer" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'av',textContent:'${esc((u.nickname || '?')[0])}'}))">` : `<div class="av">${esc((u.nickname || '?')[0])}</div>`;
+function chips(u) {
+  if (!u || !u.coins) return `<span class="chip none">ยังไม่ส่งของขวัญ</span>`;
+  const r = remaining(u);
+  if (!r.length) return `<span class="chip used">ใช้สิทธิ์ครบแล้ว · ${u.coins}🪙</span>`;
+  return r.map(k => `<span class="chip" style="background:${esc(tierCfg(k).color)}">${esc(k)} ×${left(u, k)}</span>`).join('');
+}
+function renderQueue() {
+  const list = Object.values(S.users).filter(u => remaining(u).length)
+    .sort((a, b) => (tierCfg(remaining(a)[0]).priority - tierCfg(remaining(b)[0]).priority) || (a.firstGiftAt - b.firstGiftAt));
+  const qn = $('#qn'); qn.hidden = !list.length; qn.textContent = list.length;
+  if (!list.length) { $('#queue').innerHTML = `<div class="empty">ยังไม่มีคนส่งของขวัญรอคิว 🔮<br><small>พอมีคนส่ง จะขึ้นที่นี่พร้อมคำถามล่าสุดของเขา</small></div>`; return; }
+  $('#queue').innerHTML = list.map((u, i) => {
+    const cm = S.chat.filter(m => m.uid === u.id).slice(-3);
+    return `<div class="card"><div class="row" data-open="${esc(u.id)}"><b style="color:var(--mut);width:18px">${i + 1}</b>${avatar(u)}
+      <div style="flex:1;min-width:0"><div class="nick">${esc(u.nickname)}</div><div class="uid">@${esc(u.id)} · ส่งรวม ${u.coins}🪙</div></div></div>
+      <div style="margin-top:6px">${chips(u)}</div>
+      <div class="qcomments">${cm.length ? cm.map(m => `<div>💬 ${esc(m.text)} <small>${ago(m.t)}</small></div>`).join('') : '<small>ยังไม่ได้พิมพ์คำถาม</small>'}</div>
+      <div class="row" style="flex-wrap:wrap;margin-top:6px">${remaining(u).map(k => `<button class="sm" style="background:${esc(tierCfg(k).color)};color:#fff" data-use="${esc(u.id)}" data-tier="${esc(k)}">✓ ตอบ ${esc(k)} แล้ว</button>`).join('')}</div></div>`;
+  }).join('');
+}
+function passFilter(m) {
+  const u = S.users[m.uid] || {}, q = $('#search').value.trim().toLowerCase();
+  if (q && !`${u.nickname} ${m.uid}`.toLowerCase().includes(q)) return false;
+  if (filter === 'gift') return u.coins && remaining(u).length;
+  if (filter === 'none') return !u.coins;
+  return true;
+}
+function renderChat() {
+  const arr = S.chat.filter(passFilter).slice(-200).reverse();
+  $('#chatList').innerHTML = arr.length ? arr.map(m => { const u = S.users[m.uid] || { id: m.uid, nickname: m.uid };
+    return `<div class="msg ${u.coins ? '' : 'nogift'}" data-open="${esc(u.id)}">${avatar(u)}<div style="flex:1;min-width:0"><span class="nick">${esc(u.nickname)}</span> ${chips(u)}<div class="t">${esc(m.text)}</div></div></div>`; }).join('') : `<div class="empty">ยังไม่มีแชท</div>`;
+}
+function openUser(uid) {
+  const u = S.users[uid]; if (!u) return; openUid = uid;
+  const cm = S.chat.filter(m => m.uid === uid).slice(-30).reverse();
+  $('#sheetIn').innerHTML = `<div class="row">${avatar(u)}<div style="flex:1"><div class="nick">${esc(u.nickname)}</div><div class="uid">@${esc(u.id)} · ส่งรวม ${u.coins}🪙</div></div><button class="ghost sm" data-close>ปิด</button></div>
+   <div style="margin:8px 0">${chips(u)}</div>
+   ${Object.keys(u.credits).map(k => `<div class="row" style="justify-content:space-between;margin:6px 0"><span>${esc(k)}: ได้ ${u.credits[k]} · ใช้ ${u.used[k] || 0} · <b>เหลือ ${left(u, k)}</b></span><span><button class="ghost sm" data-undo="${esc(uid)}" data-tier="${esc(k)}">↶</button> <button class="sm" data-use="${esc(uid)}" data-tier="${esc(k)}">ใช้ 1</button></span></div>`).join('')}
+   <b>ของขวัญที่ส่ง</b>${u.history.length ? u.history.slice().reverse().map(h => `<div class="uid" style="margin:3px 0">🎁 ${esc(h.gift)} ×${h.count} (${h.coins}🪙) · ${ago(h.t)}ที่แล้ว</div>`).join('') : '<div class="uid">ยังไม่เคยส่ง</div>'}
+   <b style="display:block;margin-top:10px">ข้อความ</b>${cm.map(m => `<div style="margin:4px 0">💬 ${esc(m.text)} <small>${ago(m.t)}</small></div>`).join('') || '<div class="uid">-</div>'}`;
+  $('#sheet').classList.add('on');
+}
+const closeSheet = () => { $('#sheet').classList.remove('on'); openUid = null; };
+function useCredit(uid, k, undo) {
+  const u = S.users[uid]; if (!u) return;
+  if (undo) { if ((u.used[k] || 0) > 0) u.used[k]--; } else if (left(u, k) > 0) u.used[k] = (u.used[k] || 0) + 1;
+  save(); renderAll();
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-use],[data-undo],[data-open],[data-close]'); if (!t) return;
+  if (t.dataset.use) { e.stopPropagation(); useCredit(t.dataset.use, t.dataset.tier); }
+  else if (t.dataset.undo) useCredit(t.dataset.undo, t.dataset.tier, true);
+  else if ('close' in t.dataset) closeSheet();
+  else if (t.dataset.open) openUser(t.dataset.open);
+});
+$('#sheet').addEventListener('click', e => { if (e.target.id === 'sheet') closeSheet(); });
+
+function recomputeCredits() {
+  for (const u of Object.values(S.users)) { u.credits = {}; for (const [g, n] of Object.entries(u.gifts)) { const t = tierOf(g), k = t ? t.label : 'อื่นๆ'; u.credits[k] = (u.credits[k] || 0) + n; } }
+}
+function renderSettings() {
+  $('#uname').value ||= S.config.username || '';
+  $('#signKey').value = S.config.signApiKey || '';
+  $('#giftNames').innerHTML = Object.keys(S.giftsSeen).map(g => `<option value="${esc(g)}">`).join('');
+  $('#tiers').innerHTML = S.config.tiers.map((t, i) => `<div class="tier"><input list="giftNames" value="${esc(t.gift)}" data-i="${i}" data-k="gift" placeholder="เช่น Rose"><input value="${esc(t.label)}" data-i="${i}" data-k="label"><input type="number" min="1" value="${+t.priority}" data-i="${i}" data-k="priority"><input type="color" value="${esc(t.color)}" data-i="${i}" data-k="color"></div>`).join('');
+  const seen = Object.entries(S.giftsSeen);
+  $('#seen').innerHTML = seen.length ? '<small>ของขวัญที่ได้รับแล้ว (ชื่อต้องพิมพ์ให้ตรง): </small>' + seen.map(([g, v]) => `<span class="chip used">${esc(g)} ${v.coins}🪙</span>`).join('') : '<small>💡 ไม่แน่ใจชื่อของขวัญ? รอให้มีคนส่งก่อน ชื่อจะขึ้นตรงนี้และในช่องให้เลือก</small>';
+}
+function readTiers() {
+  const t = S.config.tiers.map(x => ({ ...x }));
+  document.querySelectorAll('#tiers input').forEach(el => { t[el.dataset.i][el.dataset.k] = el.dataset.k === 'priority' ? +el.value : el.value.trim(); });
+  return t.filter(x => x.label);
+}
+$('#addTier').onclick = () => { S.config.tiers = readTiers(); S.config.tiers.push({ gift: '', label: 'แพ็กเกจใหม่', priority: 4, color: '#3ddc97' }); renderSettings(); };
+$('#saveCfg').onclick = () => { S.config.tiers = readTiers(); S.config.signApiKey = $('#signKey').value.trim(); recomputeCredits(); save(); renderSettings(); renderAll(); toast('บันทึกแล้ว ✅'); };
+$('#demo').onclick = demo;
+$('#disc').onclick = () => { stopAll(); setStatus({ state: 'idle', text: 'ตัดการเชื่อมต่อแล้ว' }); };
+let armed = false;
+$('#reset').onclick = () => {
+  if (!armed) { armed = true; $('#reset').textContent = 'แตะอีกครั้งเพื่อยืนยันล้างข้อมูล'; setTimeout(() => { armed = false; $('#reset').textContent = 'ล้างข้อมูลไลฟ์นี้ (เริ่มไลฟ์ใหม่)'; }, 3000); return; }
+  Object.assign(S, emptyState()); streaks.clear(); save(); renderSettings(); renderAll(); armed = false; $('#reset').textContent = 'ล้างข้อมูลไลฟ์นี้ (เริ่มไลฟ์ใหม่)'; toast('ล้างแล้ว');
+};
+$('#btnConn').onclick = connect;
+$('#uname').addEventListener('keydown', e => { if (e.key === 'Enter') connect(); });
+
+function tab(name) {
+  document.querySelectorAll('nav button,.tab').forEach(x => x.classList.remove('on'));
+  document.querySelector(`nav button[data-tab=${name}]`).classList.add('on'); $('#' + name).classList.add('on');
+  if (name === 'settings') renderSettings();
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => tab(b.dataset.tab));
+document.querySelectorAll('.filters button').forEach(b => b.onclick = () => { document.querySelectorAll('.filters button').forEach(x => x.classList.remove('on')); b.classList.add('on'); filter = b.dataset.f; renderChat(); });
+$('#search').oninput = renderChat;
+
+let tt; function toast(t) { document.querySelectorAll('.toast').forEach(e => e.remove()); const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); clearTimeout(tt); tt = setTimeout(() => d.remove(), 2600); }
+let actx; function ding() { if (!$('#sound').checked) return; try { actx ||= new AudioContext(); const o = actx.createOscillator(), g = actx.createGain(); o.frequency.value = 880; o.connect(g); g.connect(actx.destination); g.gain.setValueAtTime(.15, actx.currentTime); g.gain.exponentialRampToValueAtTime(.001, actx.currentTime + .4); o.start(); o.stop(actx.currentTime + .4); } catch {} }
+function setStatus(s) { const el = $('#status'); el.textContent = s.text; el.className = s.state; }
+function renderAll() { renderQueue(); renderChat(); if (openUid) openUser(openUid); }
+let raf; function soon() { cancelAnimationFrame(raf); raf = requestAnimationFrame(renderAll); }
+document.addEventListener('pointerdown', () => { try { actx ||= new AudioContext(); actx.resume(); } catch {} }, { once: true });
+setInterval(renderQueue, 30000);
+renderSettings(); renderAll();
+if (!S.config.signApiKey) setStatus({ state: 'idle', text: 'เริ่มต้น: ใส่ Euler API key ที่แท็บตั้งค่า แล้วกดเชื่อมต่อ' });
+}
+</script>
+</body>
+</html>
