@@ -60,6 +60,7 @@ small{color:var(--mut)}
   <div class="row">
     <input id="uname" placeholder="ชื่อ TikTok เช่น tarot.diary" style="flex:1">
     <button id="btnConn">เชื่อมต่อ</button>
+    <button class="ghost" id="helpBtn" aria-label="วิธีใช้" style="padding:9px 13px">?</button>
   </div>
   <div id="status">ยังไม่ได้เชื่อมต่อ</div>
   <nav>
@@ -332,6 +333,49 @@ let raf; function soon() { cancelAnimationFrame(raf); raf = requestAnimationFram
 document.addEventListener('pointerdown', () => { try { actx ||= new AudioContext(); actx.resume(); } catch {} }, { once: true });
 setInterval(renderQueue, 30000);
 renderSettings(); renderAll();
+
+// ---------- วิธีใช้ ----------
+const HELP = `<div class="row"><b style="flex:1;font-size:18px">วิธีใช้ คิวดูดวง 🔮</b><button class="ghost sm" data-close>ปิด</button></div>
+<div class="card" style="margin-top:10px"><b>ตั้งค่าครั้งแรก (ทำครั้งเดียว)</b>
+<ol style="padding-left:20px;margin:6px 0">
+<li>สมัครฟรีที่ <a href="https://www.eulerstream.com" style="color:var(--acc)">eulerstream.com</a> (แพ็กเกจ Community $0) แล้วคัดลอก <b>API key</b></li>
+<li>แท็บ <b>ตั้งค่า</b> → วาง key ในช่อง Euler Stream API key</li>
+<li>ผูกของขวัญกับแพ็กเกจ เช่น Heart Me = Yes/No, Doughnut = ตอบสั้น · ลำดับ 1 = ตอบก่อน</li>
+<li>กด <b>บันทึกการตั้งค่า</b></li></ol>
+<small>ไม่รู้ชื่อของขวัญ? ไลฟ์ไปก่อน พอมีคนส่ง ชื่อจะขึ้นในหน้าตั้งค่าให้เลือก แล้วกดบันทึก ระบบจะคำนวณสิทธิ์ย้อนหลังให้</small></div>
+<div class="card"><b>ทุกครั้งที่ไลฟ์</b>
+<ol style="padding-left:20px;margin:6px 0">
+<li>เริ่มไลฟ์ใน TikTok ก่อน</li>
+<li>เปิดแอปนี้ (แนะนำมือถืออีกเครื่อง) ใส่ชื่อ TikTok แล้วกด <b>เชื่อมต่อ</b> — ขึ้นสีเขียว ✅ คือใช้ได้</li>
+<li>จะเริ่มไลฟ์รอบใหม่ ไปที่ตั้งค่า → <b>ล้างข้อมูลไลฟ์นี้</b></li></ol></div>
+<div class="card"><b>ระหว่างไลฟ์</b>
+<ul style="padding-left:20px;margin:6px 0">
+<li><b>คิวคำถาม</b> = เฉพาะคนที่ส่งของขวัญและยังมีสิทธิ์ เรียงลัดคิวก่อน มีคำถามล่าสุดให้อ่าน</li>
+<li>ตอบเสร็จ กด <b>✓ ตอบ…แล้ว</b> สิทธิ์ลด 1 (กดผิด? แตะชื่อแล้วกด ↶)</li>
+<li><b>แชททั้งหมด</b> = ป้ายสี = มีสิทธิ์ · ป้ายแดง "ยังไม่ส่งของขวัญ" = พิมพ์อย่างเดียว · กด "มีสิทธิ์ถาม" เพื่อซ่อนคนไม่ส่ง</li>
+<li>แตะชื่อใครก็ได้ = ดูของขวัญและข้อความทั้งหมดของคนนั้น</li>
+<li>มีของขวัญเข้า จะมีเสียงดิ๊ง + แจ้งเตือนด้านล่าง</li></ul></div>
+<div class="card"><b>ลองก่อนไลฟ์จริง</b><br>ตั้งค่า → <b>🧪 ลองโหมดทดลอง</b> จะมีคนปลอมพิมพ์และส่งของขวัญให้ดู<br><small>อย่าลืมกด "ล้างข้อมูลไลฟ์นี้" หลังลองเสร็จ</small></div>
+<div class="card"><b>ถ้าเชื่อมต่อไม่ได้</b><ul style="padding-left:20px;margin:6px 0">
+<li>"ยังไม่ได้ไลฟ์" → เริ่มไลฟ์ก่อนแล้วกดใหม่</li><li>"API key ไม่ถูกต้อง" → คัดลอก key ใหม่</li>
+<li>อย่าสลับไปแอปอื่นนาน มือถืออาจตัดการเชื่อมต่อ ถ้าหลุดกดเชื่อมต่อใหม่ได้ ข้อมูลไม่หาย</li></ul></div>`;
+function showHelp() { openUid = null; $('#sheetIn').innerHTML = HELP; $('#sheet').classList.add('on'); }
+$('#helpBtn').onclick = showHelp;
+try { if (!localStorage.getItem('tarotGift.seenHelp')) { showHelp(); localStorage.setItem('tarotGift.seenHelp', '1'); } } catch {}
+
+// ---------- ปุ่มย้อนกลับ (Samsung/Android) ไม่ให้เด้งออกแอป ----------
+let exitArmed = false;
+history.replaceState({ root: 1 }, '');
+history.pushState({ guard: 1 }, '');
+window.addEventListener('popstate', () => {
+  const curTab = document.querySelector('nav button.on')?.dataset.tab;
+  if ($('#sheet').classList.contains('on')) closeSheet();
+  else if (curTab !== 'queue') tab('queue');
+  else if (!exitArmed) { exitArmed = true; toast('กดย้อนกลับอีกครั้งเพื่อออกจากแอป'); setTimeout(() => exitArmed = false, 2000); }
+  else { history.back(); return; }
+  history.pushState({ guard: 1 }, '');
+});
+
 if (!S.config.signApiKey) setStatus({ state: 'idle', text: 'เริ่มต้น: ใส่ Euler API key ที่แท็บตั้งค่า แล้วกดเชื่อมต่อ' });
 }
 </script>
