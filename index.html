@@ -122,6 +122,7 @@ small{color:var(--mut)}
       <button class="ghost" id="demo" style="flex:1">🧪 ลองโหมดทดลอง</button>
       <button class="ghost" id="disc" style="flex:1">ตัดการเชื่อมต่อ</button>
     </div>
+    <details id="dbg" class="card" style="margin-top:8px"><summary>🔧 ตรวจข้อมูลที่ได้รับ (สำหรับแก้ปัญหา)</summary><button class="ghost sm" id="dbgCopy" style="margin-top:8px">คัดลอก</button><pre id="dbgOut" style="white-space:pre-wrap;font-size:11px;max-height:300px;overflow:auto"></pre></details>
     <button class="ghost" id="reset" style="width:100%;margin-top:8px;color:var(--warn)">ล้างข้อมูลไลฟ์นี้ (เริ่มไลฟ์ใหม่)</button>
   </section>
 </main>
@@ -197,6 +198,9 @@ function onChat(d) {
 }
 
 // ---------- connection (Euler Stream WebSocket) ----------
+const dbg = { types: {}, lastGift: null, last: null };
+function renderDebug() { const el = document.getElementById('dbgOut'); if (!el || !document.getElementById('dbg').open) return;
+  el.textContent = 'ประเภทข้อความที่ได้รับ:\n' + (Object.entries(dbg.types).map(([k, v]) => k + ' × ' + v).join('\n') || '(ยังไม่มี)') + '\n\nของขวัญล่าสุด (ดิบ):\n' + (dbg.lastGift ? JSON.stringify(dbg.lastGift).slice(0, 1500) : '(ยังไม่มี)') + '\n\nข้อความล่าสุด (ดิบ):\n' + (dbg.last ? JSON.stringify(dbg.last).slice(0, 800) : '-'); }
 let ws = null, wantLive = false, retry = 0, demoT = null;
 const CLOSE = { 4404: 'ยังไม่ได้ไลฟ์ — เริ่มไลฟ์ก่อนแล้วกดเชื่อมต่อ', 4401: 'API key ไม่ถูกต้อง — เช็กในหน้าตั้งค่า', 4403: 'API key นี้ไม่มีสิทธิ์', 4429: 'เชื่อมต่อพร้อมกันเกินโควตา', 4005: 'ไลฟ์จบแล้ว', 4400: 'ชื่อผู้ใช้ไม่ถูกต้อง' };
 function connect() {
@@ -208,14 +212,18 @@ function connect() {
 }
 function open(user, key) {
   setStatus({ state: 'connecting', text: 'กำลังเชื่อมต่อ @' + user + ' ...' });
-  ws = new WebSocket('wss://ws.eulerstream.com?uniqueId=' + encodeURIComponent('@' + user) + '&apiKey=' + encodeURIComponent(key));
+  ws = new WebSocket('wss://ws.eulerstream.com?uniqueId=' + encodeURIComponent('@' + user) + '&apiKey=' + encodeURIComponent(key) + '&features.schemaVersion=v2&features.bundleEvents=true');
   ws.onopen = () => { retry = 0; setStatus({ state: 'live', text: 'เชื่อมต่อไลฟ์ @' + user + ' แล้ว ✅' }); keepAwake(); };
   ws.onmessage = e => {
     let m; try { m = JSON.parse(e.data); } catch { return; }
     for (const x of (m.messages || [m])) {
-      if (x.type === 'WebcastGiftMessage') onGift(x.data);
-      else if (x.type === 'WebcastChatMessage') onChat(x.data);
+      const t = String(x.type || x.event || ''), d = x.data || x;
+      dbg.types[t] = (dbg.types[t] || 0) + 1;
+      if (/gift/i.test(t) && !/broadcast|panel|prompt|restriction|gallery/i.test(t)) { dbg.lastGift = d; onGift(d); }
+      else if (/chat|comment/i.test(t)) onChat(d);
+      dbg.last = x;
     }
+    renderDebug();
   };
   ws.onclose = e => {
     ws = null;
@@ -401,6 +409,8 @@ if (sb) {
   sb.auth.onAuthStateChange((_e, session) => { if (!session) setMe(null); });
 }
 
+document.getElementById('dbg').addEventListener('toggle', renderDebug);
+document.getElementById('dbgCopy').onclick = () => { navigator.clipboard?.writeText(document.getElementById('dbgOut').textContent).then(() => toast('คัดลอกแล้ว'), () => toast('คัดลอกไม่ได้ — แคปหน้าจอแทน')); };
 // ---------- วิธีใช้ ----------
 const HELP = `<div class="row"><b style="flex:1;font-size:18px">วิธีใช้ คิวดูดวง 🔮</b><button class="ghost sm" data-close>ปิด</button></div>
 <div class="card" style="margin-top:10px"><b>ตั้งค่าครั้งแรก (ทำครั้งเดียว)</b>
