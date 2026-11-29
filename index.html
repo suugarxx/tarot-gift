@@ -53,9 +53,25 @@ label{font-size:13px;color:var(--mut);display:block;margin:10px 0 4px}
 .tier{display:grid;grid-template-columns:1fr 1fr 54px 40px;gap:6px;margin-bottom:6px}
 .tier input[type=color]{padding:2px;height:40px}
 small{color:var(--mut)}
+#login{position:fixed;inset:0;z-index:40;background:radial-gradient(circle at 50% 20%,#2c2350,#17122a 70%);display:none;align-items:center;justify-content:center;padding:20px}
+#login.on{display:flex}
+#login .box{width:100%;max-width:360px;text-align:center}
+#login input{width:100%;margin:6px 0;font-size:16px;padding:12px}
+#login button{width:100%;margin-top:8px;padding:12px}
+#loginMsg{min-height:20px;font-size:13px;margin-top:8px;color:var(--warn)}
 </style>
 </head>
 <body>
+<div id="login"><form class="box" id="loginForm">
+  <img src="icon-192.png" width="84" height="84" style="border-radius:20px" alt="">
+  <h2 style="margin:10px 0 2px">คิวดูดวง</h2>
+  <div style="color:var(--mut);font-size:13px;margin-bottom:12px">เข้าสู่ระบบเพื่อใช้ key และการตั้งค่าเดิมได้ทุกเครื่อง</div>
+  <input id="lgEmail" type="email" placeholder="อีเมล" autocomplete="email" required>
+  <input id="lgPass" type="password" placeholder="รหัสผ่าน (อย่างน้อย 6 ตัว)" autocomplete="current-password" minlength="6" required>
+  <button type="submit" id="lgIn">เข้าสู่ระบบ</button>
+  <button type="button" class="ghost" id="lgUp">สมัครใหม่</button>
+  <div id="loginMsg"></div>
+</form></div>
 <header>
   <div class="row">
     <input id="uname" placeholder="ชื่อ TikTok เช่น tarot.diary" style="flex:1">
@@ -99,6 +115,7 @@ small{color:var(--mut)}
       <label><input type="checkbox" id="sound" checked style="width:auto"> เสียงเตือนเมื่อมีของขวัญ</label>
       <label><input type="checkbox" id="awake" checked style="width:auto"> ไม่ให้จอดับระหว่างไลฟ์</label>
     </div>
+    <div class="card" id="acctCard" hidden><div class="row"><span style="flex:1">☁️ บันทึกขึ้นคลาวด์ด้วยบัญชี <b id="acctEmail"></b></span><button class="ghost sm" id="logoutBtn">ออกจากระบบ</button></div></div>
     <button id="installBtn" style="width:100%;margin-bottom:10px;background:#ff4d8d;color:#fff" hidden>📲 ติดตั้งเป็นแอปบนมือถือ</button>
     <button id="saveCfg" style="width:100%">บันทึกการตั้งค่า</button>
     <div class="row" style="margin-top:14px">
@@ -111,6 +128,8 @@ small{color:var(--mut)}
 
 <div class="sheet" id="sheet"><div class="in" id="sheetIn"></div></div>
 
+<script src="config.js"></script>
+<script src="supabase.js"></script>
 <script>
 {
 // ================= engine (ทำงานในเบราว์เซอร์ทั้งหมด) =================
@@ -305,7 +324,7 @@ function readTiers() {
   return t.filter(x => x.label);
 }
 $('#addTier').onclick = () => { S.config.tiers = readTiers(); S.config.tiers.push({ gift: '', label: 'แพ็กเกจใหม่', priority: 4, color: '#3ddc97' }); renderSettings(); };
-$('#saveCfg').onclick = () => { S.config.tiers = readTiers(); S.config.signApiKey = $('#signKey').value.trim(); recomputeCredits(); save(); renderSettings(); renderAll(); toast('บันทึกแล้ว ✅'); };
+$('#saveCfg').onclick = () => { S.config.tiers = readTiers(); S.config.signApiKey = $('#signKey').value.trim(); recomputeCredits(); save(); renderSettings(); renderAll(); if (sb && me) cloudSave(); else toast('บันทึกแล้ว ✅'); };
 $('#demo').onclick = demo;
 $('#disc').onclick = () => { stopAll(); setStatus({ state: 'idle', text: 'ตัดการเชื่อมต่อแล้ว' }); };
 let armed = false;
@@ -333,6 +352,54 @@ let raf; function soon() { cancelAnimationFrame(raf); raf = requestAnimationFram
 document.addEventListener('pointerdown', () => { try { actx ||= new AudioContext(); actx.resume(); } catch {} }, { once: true });
 setInterval(renderQueue, 30000);
 renderSettings(); renderAll();
+
+
+// ---------- บัญชี + Supabase ----------
+const sb = (window.SUPABASE_URL && window.SUPABASE_ANON_KEY && window.supabase) ? window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY) : null;
+let me = null;
+async function cloudLoad() {
+  if (!sb || !me) return;
+  const { data, error } = await sb.from('tarot_settings').select('*').eq('user_id', me.id).maybeSingle();
+  if (error) return toast('โหลดการตั้งค่าจากคลาวด์ไม่ได้: ' + error.message);
+  if (data) {
+    if (data.euler_key) S.config.signApiKey = data.euler_key;
+    if (Array.isArray(data.tiers) && data.tiers.length) S.config.tiers = data.tiers;
+    if (data.username) { S.config.username = data.username; $('#uname').value = data.username; }
+    recomputeCredits(); save(); renderSettings(); renderAll();
+    if (S.config.signApiKey) setStatus({ state: 'idle', text: 'พร้อมแล้ว — เริ่มไลฟ์แล้วกดเชื่อมต่อ' });
+  }
+}
+async function cloudSave() {
+  if (!sb || !me) return;
+  const { error } = await sb.from('tarot_settings').upsert({ user_id: me.id, euler_key: S.config.signApiKey || null, tiers: S.config.tiers, username: S.config.username || null, updated_at: new Date().toISOString() });
+  toast(error ? 'บันทึกขึ้นคลาวด์ไม่ได้: ' + error.message : 'บันทึกแล้ว ☁️✅');
+}
+function setMe(user) {
+  me = user || null;
+  $('#login').classList.toggle('on', !!sb && !me);
+  $('#acctCard').hidden = !me; $('#acctEmail').textContent = me?.email || '';
+  if (me) cloudLoad();
+}
+const lgMsg = (t, ok) => { const el = $('#loginMsg'); el.textContent = t; el.style.color = ok ? 'var(--ok)' : 'var(--warn)'; };
+const thErr = m => /Invalid login/i.test(m) ? 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' : /not confirmed/i.test(m) ? 'ยังไม่ได้ยืนยันอีเมล — เช็กกล่องจดหมาย' : /already registered/i.test(m) ? 'อีเมลนี้สมัครแล้ว กดเข้าสู่ระบบได้เลย' : /fetch/i.test(m) ? 'ต่อเซิร์ฟเวอร์ไม่ได้ — เช็กเน็ต หรือค่าใน config.js' : m;
+if (sb) {
+  $('#loginForm').addEventListener('submit', async e => {
+    e.preventDefault(); lgMsg('กำลังเข้าสู่ระบบ…', true);
+    const { data, error } = await sb.auth.signInWithPassword({ email: $('#lgEmail').value.trim(), password: $('#lgPass').value });
+    if (error) return lgMsg(thErr(error.message)); lgMsg(''); setMe(data.user);
+  });
+  $('#lgUp').onclick = async () => {
+    const email = $('#lgEmail').value.trim(), password = $('#lgPass').value;
+    if (!email || password.length < 6) return lgMsg('ใส่อีเมล และรหัสผ่านอย่างน้อย 6 ตัว');
+    lgMsg('กำลังสมัคร…', true);
+    const { data, error } = await sb.auth.signUp({ email, password });
+    if (error) return lgMsg(thErr(error.message));
+    if (data.session) { lgMsg(''); setMe(data.user); } else lgMsg('สมัครแล้ว! เปิดอีเมลเพื่อยืนยัน แล้วกลับมากดเข้าสู่ระบบ', true);
+  };
+  $('#logoutBtn').onclick = async () => { await sb.auth.signOut(); stopAll(); S.config.signApiKey = ''; save(); renderSettings(); setMe(null); };
+  sb.auth.getSession().then(({ data }) => setMe(data.session?.user));
+  sb.auth.onAuthStateChange((_e, session) => { if (!session) setMe(null); });
+}
 
 // ---------- วิธีใช้ ----------
 const HELP = `<div class="row"><b style="flex:1;font-size:18px">วิธีใช้ คิวดูดวง 🔮</b><button class="ghost sm" data-close>ปิด</button></div>
