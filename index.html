@@ -3,9 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>🔮 Tarot Gift Tracker</title>
+<title>คิวดูดวง</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#17122a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{--bg:#17122a;--card:#221a3d;--card2:#2c2350;--txt:#f3eefe;--mut:#a99cc9;--line:#3a2f63;--ok:#3ddc97;--warn:#ff6b6b;--acc:#c49bff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -93,6 +98,7 @@ small{color:var(--mut)}
       <label><input type="checkbox" id="sound" checked style="width:auto"> เสียงเตือนเมื่อมีของขวัญ</label>
       <label><input type="checkbox" id="awake" checked style="width:auto"> ไม่ให้จอดับระหว่างไลฟ์</label>
     </div>
+    <button id="installBtn" style="width:100%;margin-bottom:10px;background:#ff4d8d;color:#fff" hidden>📲 ติดตั้งเป็นแอปบนมือถือ</button>
     <button id="saveCfg" style="width:100%">บันทึกการตั้งค่า</button>
     <div class="row" style="margin-top:14px">
       <button class="ghost" id="demo" style="flex:1">🧪 ลองโหมดทดลอง</button>
@@ -328,6 +334,12 @@ setInterval(renderQueue, 30000);
 renderSettings(); renderAll();
 if (!S.config.signApiKey) setStatus({ state: 'idle', text: 'เริ่มต้น: ใส่ Euler API key ที่แท็บตั้งค่า แล้วกดเชื่อมต่อ' });
 }
+</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+let deferredInstall = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; const b = document.getElementById('installBtn'); b.hidden = false;
+  b.onclick = async () => { b.hidden = true; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; }; });
 </script>
 </body>
 </html>
