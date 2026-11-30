@@ -81,6 +81,7 @@ main{padding:14px 14px calc(96px + var(--safe-b));max-width:720px;margin:0 auto}
 .qcard.top .bubble{font-size:17px;background:#ffffff14}
 
 .bubble small{font-size:12px;margin-left:4px}
+.rep{display:inline-block;font-size:11px;font-weight:700;background:#ffffff1a;color:var(--mut);border-radius:99px;padding:0 7px;margin-left:4px;vertical-align:2px}
 .gifts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .gift{display:inline-flex;align-items:center;gap:6px;background:#ffffff10;border-radius:12px;padding:4px 10px 4px 4px;font-size:13px}
 .gift img,.gift .gem{width:28px;height:28px;object-fit:contain;display:grid;place-items:center;font-size:18px;flex:none}
@@ -260,7 +261,7 @@ ol,ul{padding-left:20px;margin:6px 0}
       <button class="ghost grow" id="demo">ลองโหมดทดลอง</button>
       <button class="ghost grow" id="reset" style="color:var(--red)">ล้างข้อมูลไลฟ์นี้</button>
     </div>
-    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 13</div>
+    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 14</div>
     <details id="dbg" class="card" style="margin-top:12px"><summary>ตรวจข้อมูลที่ได้รับ (สำหรับแก้ปัญหา)</summary>
       <button class="soft sm" id="dbgCopy" style="margin-top:10px">คัดลอก</button><pre id="dbgOut"></pre></details>
   </section>
@@ -393,16 +394,37 @@ function onGift(d) {
   const combo = g.combo === true || g.giftType === 1 || g.type === 1;
   const rep = d.repeatCount || d.comboCount || 1;
   const user = d.user || {};
-  if (!combo) return addGift(user, name, coins, rep, image);
+  if (!combo) { if (dupe(d)) return; return addGift(user, name, coins, rep, image); }
   const key = normUser(user).id + '|' + d.giftId + '|' + (d.groupId || '');
   const last = streaks.get(key) || 0;
   streaks.set(key, rep);
   addGift(user, name, coins, rep >= last ? rep - last : rep, image);
   if (d.repeatEnd) streaks.delete(key);
 }
+// กันข้อความ/ของขวัญซ้ำ (เช่น ตอนต่อใหม่ ระบบส่งข้อความเดิมมาอีกรอบ)
+const seenIds = new Set();
+function dupe(d) {
+  const id = d?.common?.msgId || d?.msgId;
+  if (!id) return false;
+  if (seenIds.has(String(id))) return true;
+  seenIds.add(String(id)); if (seenIds.size > 3000) seenIds.delete(seenIds.values().next().value);
+  return false;
+}
 function onChat(d) {
+  if (dupe(d)) return;
   const u = getUser(d.user || {});
   const text = d.comment ?? d.content ?? '';
+  // คนเดิมพิมพ์ข้อความเดิมซ้ำภายใน 10 นาที → รวมเป็นข้อความเดียว (×จำนวน)
+  const norm = String(text).trim();
+  for (let i = S.chat.length - 1, c = 0; i >= 0 && c < 300; i--, c++) {
+    const m = S.chat[i];
+    if (m.uid !== u.id) continue;
+    if (String(m.text).trim() === norm && Date.now() - m.t < 10 * 60e3) {
+      S.chat.splice(i, 1); m.n = (m.n || 1) + 1; m.t = Date.now(); S.chat.push(m);
+      save(); soon(); return;
+    }
+    break;
+  }
   S.chat.push({ t: Date.now(), uid: u.id, text });
   if (S.chat.length > 1500) S.chat.splice(0, S.chat.length - 1500);
   u.pin ||= {};
@@ -495,6 +517,7 @@ function chips(u) {
   if (!r.length) return `<span class="chip used">ใช้สิทธิ์ครบแล้ว${u.coins ? ' · ' + u.coins + ' เหรียญ' : ''}</span>`;
   return r.map(k => { const t = tierCfg(k); return `<span class="chip" style="background:${esc(t.color)}">${esc(k)} ×${left(u, k)}</span>` + (t.kind === 'text' ? `<span class="chip warn">เช็กสลิปก่อน</span>` : ''); }).join('');
 }
+const times = m => m.n > 1 ? ` <span class="rep">×${m.n}</span>` : '';
 const hasAny = u => u.coins || Object.keys(u.credits || {}).length;
 function giftList(u) {
   const g = Object.entries(u.gifts || {}).map(([name, n]) => ({ name, n, image: S.giftsSeen[name]?.image || '', coins: S.giftsSeen[name]?.coins || 0 }));
@@ -529,7 +552,7 @@ function renderQueue() {
       <div class="chips">${chips(u)}</div>
       ${giftStrip(giftList(u), !i)}
       <div class="bubble">${pin ? `<div class="qlabel">คำถาม</div><div>${esc(pin.text)}<small class="mut">${ago(pin.t)}</small></div>` : '<small class="mut">ยังไม่ได้พิมพ์คำถาม — ข้อความแรกที่พิมพ์จะถูกปักเป็นคำถาม</small>'}
-        ${latest && (!pin || latest.t !== pin.t) ? `<div class="later" data-open="${esc(u.id)}">ล่าสุด: ${esc(latest.text)}${later.length > 1 ? ` <span class="mut">(+${later.length - 1})</span>` : ''}</div>` : ''}</div>
+        ${latest && (!pin || latest.t !== pin.t) ? `<div class="later" data-open="${esc(u.id)}">ล่าสุด: ${esc(latest.text)}${times(latest)}${later.length > 1 ? ` <span class="mut">(+${later.length - 1})</span>` : ''}</div>` : ''}</div>
       <div class="actions">
         <button data-use="${esc(u.id)}" data-tier="${esc(top)}" style="background:${esc(t.color)}">ตอบ ${esc(top)} แล้ว</button>
         ${t.kind === 'text' ? `<button class="ghost" data-reject="${esc(u.id)}" data-tier="${esc(top)}">ไม่พบสลิป</button>` : ''}
@@ -547,7 +570,7 @@ function renderChat() {
   const arr = S.chat.filter(passFilter).slice(-200).reverse();
   $('#chatList').innerHTML = arr.length ? arr.map(m => {
     const u = S.users[m.uid] || { id: m.uid, nickname: m.uid };
-    return `<div class="msg ${hasAny(u) ? '' : 'nogift'}" data-open="${esc(u.id)}">${avatar(u)}<div class="grow"><div class="row" style="gap:6px;flex-wrap:wrap"><span class="nick" style="font-size:15px">${esc(u.nickname)}</span>${chips(u)}</div><div class="t">${esc(m.text)}</div></div></div>`;
+    return `<div class="msg ${hasAny(u) ? '' : 'nogift'}" data-open="${esc(u.id)}">${avatar(u)}<div class="grow"><div class="row" style="gap:6px;flex-wrap:wrap"><span class="nick" style="font-size:15px">${esc(u.nickname)}</span>${chips(u)}</div><div class="t">${esc(m.text)}${times(m)}</div></div></div>`;
   }).join('') : `<div class="empty">ยังไม่มีแชท</div>`;
 }
 function openUser(uid) {
@@ -559,7 +582,7 @@ function openUser(uid) {
    ${giftStrip(giftList(u), true)}
    ${ks.length ? `<h3 style="font-size:16px;font-weight:500;margin:18px 0 4px">สิทธิ์</h3>` + ks.map(k => `<div class="row hist"><span class="grow">${esc(k)} · ได้ ${u.credits[k]} · ใช้ ${u.used[k] || 0}${u.rejected[k] ? ' · ไม่พบสลิป ' + u.rejected[k] : ''} · <b>เหลือ ${left(u, k)}</b></span><button class="ghost sm" data-undo="${esc(uid)}" data-tier="${esc(k)}" aria-label="ย้อน">↶</button><button class="sm" data-use="${esc(uid)}" data-tier="${esc(k)}">ใช้ 1</button></div>`).join('') : ''}
    <h3 style="font-size:16px;font-weight:500;margin:18px 0 4px">ของขวัญที่ส่ง</h3>${u.history.length ? u.history.slice().reverse().map(h => `<div class="hist"><span class="grow">${esc(h.gift)} ×${h.count}${h.coins ? ' · ' + h.coins + ' เหรียญ' : ''}</span><small>${ago(h.t)}ที่แล้ว</small></div>`).join('') : '<div class="mut">ยังไม่เคยส่ง</div>'}
-   <h3 style="font-size:16px;font-weight:500;margin:18px 0 4px">ข้อความ</h3>${remaining(u).length ? '<small>แตะ "ปักเป็นคำถาม" เพื่อเลือกข้อความที่เป็นคำถามจริง</small>' : ''}${cm.map(m => { const isPin = Object.values(u.pin || {}).some(p => p && p.t === m.t); return `<div class="hist" style="align-items:center"><span class="grow">${isPin ? '📌 ' : ''}${esc(m.text)} <small>${ago(m.t)}</small></span>${remaining(u).length && !isPin ? `<button class="ghost sm" data-pin="${esc(uid)}" data-t="${m.t}">ปักเป็นคำถาม</button>` : ''}</div>`; }).join('') || '<div class="mut">-</div>'}`;
+   <h3 style="font-size:16px;font-weight:500;margin:18px 0 4px">ข้อความ</h3>${remaining(u).length ? '<small>แตะ "ปักเป็นคำถาม" เพื่อเลือกข้อความที่เป็นคำถามจริง</small>' : ''}${cm.map(m => { const isPin = Object.values(u.pin || {}).some(p => p && p.t === m.t); return `<div class="hist" style="align-items:center"><span class="grow">${isPin ? '📌 ' : ''}${esc(m.text)}${times(m)} <small>${ago(m.t)}</small></span>${remaining(u).length && !isPin ? `<button class="ghost sm" data-pin="${esc(uid)}" data-t="${m.t}">ปักเป็นคำถาม</button>` : ''}</div>`; }).join('') || '<div class="mut">-</div>'}`;
   $('#sheet').classList.add('on');
 }
 const closeSheet = () => { $('#sheet').classList.remove('on'); openUid = null; };
