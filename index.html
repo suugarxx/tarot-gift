@@ -358,7 +358,7 @@ ol,ul{padding-left:20px;margin:6px 0}
       <button class="ghost grow" id="demo">ลองโหมดทดลอง</button>
       <button class="ghost grow" id="reset" style="color:var(--red)">ล้างข้อมูลไลฟ์นี้</button>
     </div>
-    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 24</div>
+    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 25</div>
     <details id="dbg" class="card" style="margin-top:12px"><summary>ตรวจข้อมูลที่ได้รับ (สำหรับแก้ปัญหา)</summary>
       <button class="soft sm" id="dbgCopy" style="margin-top:10px">คัดลอก</button><pre id="dbgOut"></pre></details>
   </section>
@@ -461,6 +461,7 @@ const streaks = new Map();
 
 function addGift(raw, name, coins, count, image) {
   if (count <= 0) return;
+  queueList();   // ล็อกคนที่กำลังตอบไว้ก่อน ก่อนคนลัดคิวจะเข้ามา
   const u = getUser(raw);
   u.coins += coins * count;
   u.gifts[name] = (u.gifts[name] || 0) + count;
@@ -511,6 +512,7 @@ function dupe(d) {
 }
 function onChat(d) {
   if (dupe(d)) return;
+  queueList();
   const u = getUser(d.user || {});
   const text = d.comment ?? d.content ?? '';
   // คนเดิมพิมพ์ข้อความเดิมซ้ำภายใน 10 นาที → รวมเป็นข้อความเดียว (×จำนวน)
@@ -680,6 +682,7 @@ function holdUser(uid) {
   toast(`พัก ${u.nickname} ไว้ — รอเขาพิมพ์คำถามใหม่`); save(); renderAll();
 }
 function unhold(u, auto) {
+  queueList();
   u.hold = 0; u.backAt = Date.now();
   if (auto) { toast(`${u.nickname} ส่งคำถามใหม่แล้ว กลับเข้าคิว`); ding(); }
 }
@@ -844,6 +847,7 @@ function openQPicker(uid, t) {
 function grantManual(uid, t, ti) {
   const u = S.users[uid], m = S.chat.find(c => c.uid === uid && c.t === t), tier = S.config.tiers[ti]; if (!u || !m || !tier) return;
   const k = tier.label;
+  queueList();
   u.manualCredits ||= {}; u.manualCredits[k] = (u.manualCredits[k] || 0) + 1;
   if (left(u, k) <= 0) u.since[k] = Date.now();
   u.credits[k] = (u.credits[k] || 0) + 1;
