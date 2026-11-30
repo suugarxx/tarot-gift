@@ -259,7 +259,7 @@ ol,ul{padding-left:20px;margin:6px 0}
       <button class="ghost grow" id="demo">ลองโหมดทดลอง</button>
       <button class="ghost grow" id="reset" style="color:var(--red)">ล้างข้อมูลไลฟ์นี้</button>
     </div>
-    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 11</div>
+    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 12</div>
     <details id="dbg" class="card" style="margin-top:12px"><summary>ตรวจข้อมูลที่ได้รับ (สำหรับแก้ปัญหา)</summary>
       <button class="soft sm" id="dbgCopy" style="margin-top:10px">คัดลอก</button><pre id="dbgOut"></pre></details>
   </section>
@@ -368,11 +368,25 @@ function addGift(raw, name, coins, count, image) {
   S.giftsSeen[name] = { coins, image: image || S.giftsSeen[name]?.image || '' };
   toast(`${u.nickname} ส่ง ${name} ×${count} → ${k}`); ding(); save(); soon();
 }
+// หา URL รูปของขวัญจากข้อมูล TikTok (ลองหลายช่อง + สร้างจาก uri ถ้าไม่มี url)
+function imgOf(v) {
+  if (!v) return '';
+  if (typeof v === 'string') return /^https?:\/\//.test(v) ? v : '';
+  const u = (v.url || v.urlList || v.url_list || []).find(x => typeof x === 'string' && /^https?:/.test(x));
+  if (u) return u;
+  const uri = v.mUri || v.uri;
+  return uri ? 'https://p16-webcast.tiktokcdn.com/img/maliva/' + uri + '~tplv-obj.png' : '';
+}
+function findGiftImg(o) {
+  if (!o || typeof o !== 'object') return '';
+  for (const k of ['giftImage', 'image', 'icon', 'previewImage', 'giftPictureUrl', 'gift_picture_url']) { const u = imgOf(o[k]); if (u) return u; }
+  return '';
+}
 function onGift(d) {
   const g = d.giftDetails || d.gift || {};
   const name = g.giftName || g.name || d.giftName || ('Gift#' + d.giftId);
   const coins = g.diamondCount ?? d.diamondCount ?? 0;
-  const image = img(g.giftImage) || img(g.icon) || img(g.image) || img(d.giftImage) || d.giftPictureUrl || '';
+  const image = findGiftImg(g) || findGiftImg(d);
   const combo = g.combo === true || g.giftType === 1 || g.type === 1;
   const rep = d.repeatCount || d.comboCount || 1;
   const user = d.user || {};
