@@ -225,7 +225,7 @@ ol,ul{padding-left:20px;margin:6px 0}
   <section id="settings" class="view">
     <div class="card">
       <h3>ลำดับแพ็กเกจ</h3>
-      <small>บนสุด = ตอบก่อน กด ▲▼ เพื่อเลื่อน · ของขวัญ 1 ชิ้น หรือพิมพ์คำที่ตั้งไว้ 1 ครั้ง = ถามได้ 1 ครั้ง</small>
+      <small>แพ็กเกจที่ติ๊ก <b>ลัดคิว</b> จะขึ้นก่อน ที่เหลือเรียงตามใครมาก่อนได้ก่อน · ของขวัญ 1 ชิ้น หรือพิมพ์คำ 1 ครั้ง = ถามได้ 1 ครั้ง</small>
       <div id="tiers" style="margin-top:8px"></div>
       <datalist id="giftNames"></datalist>
       <div class="row" style="margin-top:10px;flex-wrap:wrap">
@@ -261,7 +261,7 @@ ol,ul{padding-left:20px;margin:6px 0}
       <button class="ghost grow" id="demo">ลองโหมดทดลอง</button>
       <button class="ghost grow" id="reset" style="color:var(--red)">ล้างข้อมูลไลฟ์นี้</button>
     </div>
-    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 14</div>
+    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 15</div>
     <details id="dbg" class="card" style="margin-top:12px"><summary>ตรวจข้อมูลที่ได้รับ (สำหรับแก้ปัญหา)</summary>
       <button class="soft sm" id="dbgCopy" style="margin-top:10px">คัดลอก</button><pre id="dbgOut"></pre></details>
   </section>
@@ -289,17 +289,17 @@ ol,ul{padding-left:20px;margin:6px 0}
 // ================= ข้อมูล =================
 const LS = 'tarotGift.v1';
 const defaultTiers = () => ([
-  { kind: 'gift', match: '', label: 'ลัดคิว เจาะลึก', color: '#b9a3ff' },
+  { kind: 'gift', match: '', label: 'ลัดคิว เจาะลึก', color: '#b9a3ff', jump: true },
   { kind: 'text', match: '💚', label: 'โอน LINE', color: '#5fe3a7' },
   { kind: 'gift', match: 'Doughnut', label: 'คำถามปกติ ตอบสั้น', color: '#ffc46b' },
   { kind: 'gift', match: 'Heart Me', label: 'Yes / No', color: '#ff7eb6' },
 ]);
 function migrateTiers(t) {
   if (!Array.isArray(t) || !t.length) return defaultTiers();
-  if (t[0].kind) return t;
+  if (t[0].kind) return t.map(x => ('jump' in x) ? x : { ...x, jump: /ลัดคิว/.test(x.label || '') });
   const out = t.slice().sort((a, b) => (a.priority || 9) - (b.priority || 9)).map(x => ({ kind: 'gift', match: x.gift || '', label: x.label, color: x.color || '#b9a3ff' }));
   out.splice(Math.min(1, out.length), 0, { kind: 'text', match: '💚', label: 'โอน LINE', color: '#5fe3a7' });
-  return out;
+  return out.map(x => ({ ...x, jump: /ลัดคิว/.test(x.label || '') }));
 }
 const emptyState = () => ({ users: {}, chat: [], giftsSeen: {} });
 let S = { config: { username: '', signApiKey: '', tiers: defaultTiers() }, ...emptyState() };
@@ -531,7 +531,8 @@ function giftStrip(list, big) {
 function queueList() {
   return Object.values(S.users).filter(u => remaining(u).length).sort((a, b) => {
     const ka = remaining(a)[0], kb = remaining(b)[0];
-    return (tierIdx(ka) - tierIdx(kb)) || ((a.since[ka] || 0) - (b.since[kb] || 0));
+    const ra = tierCfg(ka).jump ? tierIdx(ka) : 999, rb = tierCfg(kb).jump ? tierIdx(kb) : 999;
+    return (ra - rb) || ((a.since[ka] || 0) - (b.since[kb] || 0));
   });
 }
 function renderQueue() {
@@ -615,7 +616,7 @@ function renderTiers() {
     <div class="fields">
       <input value="${esc(t.label)}" data-i="${i}" data-k="label" placeholder="ชื่อแพ็กเกจ" aria-label="ชื่อแพ็กเกจ">
       <input value="${esc(t.match)}" data-i="${i}" data-k="match" ${t.kind === 'gift' ? 'list="giftNames" placeholder="ชื่อของขวัญ เช่น Rose"' : 'placeholder="คำที่พิมพ์ เช่น 💚"'} aria-label="ตัวจับ">
-      <div class="meta">${t.kind === 'gift' ? 'ของขวัญ' : 'พิมพ์คำในแชท (ต้องเช็กสลิป)'} · สี <input type="color" value="${esc(t.color)}" data-i="${i}" data-k="color" aria-label="สี"><button class="ghost sm" data-del="${i}" style="min-height:30px;padding:2px 10px;margin-left:auto">ลบ</button></div>
+      <div class="meta"><label style="display:inline-flex;align-items:center;gap:5px;color:${t.jump ? 'var(--pink)' : 'inherit'}"><input type="checkbox" data-i="${i}" data-k="jump" ${t.jump ? 'checked' : ''} style="width:18px;height:18px;accent-color:var(--pink)">ลัดคิว</label> · ${t.kind === 'gift' ? 'ของขวัญ' : 'พิมพ์คำ (เช็กสลิป)'} · สี <input type="color" value="${esc(t.color)}" data-i="${i}" data-k="color" aria-label="สี"><button class="ghost sm" data-del="${i}" style="min-height:30px;padding:2px 10px;margin-left:auto">ลบ</button></div>
     </div>
     <div class="move"><button data-mv="${i}" data-dir="-1" ${i ? '' : 'disabled'} aria-label="เลื่อนขึ้น">▲</button><button data-mv="${i}" data-dir="1" ${i < n - 1 ? '' : 'disabled'} aria-label="เลื่อนลง">▼</button></div>
   </div>`).join('');
@@ -631,7 +632,7 @@ function renderSettings() {
 }
 function readTiers() {
   const t = S.config.tiers.map(x => ({ ...x }));
-  document.querySelectorAll('#tiers input[data-k]').forEach(el => { t[el.dataset.i][el.dataset.k] = el.value.trim(); });
+  document.querySelectorAll('#tiers input[data-k]').forEach(el => { t[el.dataset.i][el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value.trim(); });
   return t.filter(x => x.label);
 }
 $('#addGiftTier').onclick = () => { S.config.tiers = readTiers(); S.config.tiers.push({ kind: 'gift', match: '', label: 'แพ็กเกจใหม่', color: '#ff7eb6' }); renderTiers(); };
@@ -810,7 +811,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 const HELP = `<div class="row"><h2 class="grow" style="margin:0;font-weight:500;font-size:22px">วิธีใช้คิวดูดวง</h2><button class="ghost sm" data-close>ปิด</button></div>
 <div class="card" style="margin-top:14px"><h3>ตั้งค่าครั้งแรก</h3><ol>
 <li>สมัครฟรีที่ <a href="https://www.eulerstream.com">eulerstream.com</a> แล้วคัดลอก API key มาวางในแท็บ <b>ตั้งค่า</b></li>
-<li>จัด <b>ลำดับแพ็กเกจ</b> บนสุด = ตอบก่อน (เช่น ลัดคิว → โอน LINE → ตอบสั้น → Yes/No)</li>
+<li>ติ๊ก <b>ลัดคิว</b> ที่แพ็กเกจที่ได้ขึ้นก่อน ที่เหลือเรียงตามใครมาก่อนได้ก่อน</li>
 <li>แพ็กเกจของขวัญ: ใส่ชื่อของขวัญ · แพ็กเกจพิมพ์คำ: ใส่คำ เช่น 💚 สำหรับคนโอนทาง LINE</li>
 <li>กด <b>บันทึกการตั้งค่า</b></li></ol>
 <small>ไม่รู้ชื่อของขวัญ? ไลฟ์ไปก่อน ชื่อจะขึ้นในหน้าตั้งค่าให้เลือก บันทึกแล้วระบบคิดสิทธิ์ย้อนหลังให้</small></div>
