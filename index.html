@@ -277,7 +277,7 @@ ol,ul{padding-left:20px;margin:6px 0}
       <button class="ghost grow" id="demo">ลองโหมดทดลอง</button>
       <button class="ghost grow" id="reset" style="color:var(--red)">ล้างข้อมูลไลฟ์นี้</button>
     </div>
-    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 19</div>
+    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 20</div>
     <details id="dbg" class="card" style="margin-top:12px"><summary>ตรวจข้อมูลที่ได้รับ (สำหรับแก้ปัญหา)</summary>
       <button class="soft sm" id="dbgCopy" style="margin-top:10px">คัดลอก</button><pre id="dbgOut"></pre></details>
   </section>
@@ -444,7 +444,7 @@ function onChat(d) {
   }
   S.chat.push({ t: Date.now(), uid: u.id, text });
   if (S.chat.length > 1500) S.chat.splice(0, S.chat.length - 1500);
-  if (meaningful(text) && remaining(u).length && !qOf(u)) u.q = { text, t: Date.now() };
+  if (meaningful(text) && remaining(u).length && !qOf(u)) { u.q = { text, t: Date.now() }; if (u.hold) unhold(u, true); }
   const t = textTier(text);
   if (t && left(u, t.label) <= 0) {           // นับ 1 สิทธิ์ต่อคน จนกว่าจะตอบ/ปฏิเสธ (กันพิมพ์รัว)
     u.textCredits[t.label] = (u.textCredits[t.label] || 0) + 1;
@@ -589,8 +589,22 @@ function queueList() {
   S.current = list[0]?.id || null;
   return list;
 }
+function holdUser(uid) {
+  const u = S.users[uid]; if (!u) return;
+  u.hold = Date.now(); u.backAt = 0; nextPin(u);
+  if (S.current === uid) S.current = null;
+  toast(`พัก ${u.nickname} ไว้ — รอเขาพิมพ์คำถามใหม่`); save(); renderAll();
+}
+function unhold(u, auto) {
+  u.hold = 0; u.backAt = Date.now();
+  if (auto) { toast(`${u.nickname} ส่งคำถามใหม่แล้ว กลับเข้าคิว`); ding(); }
+}
+const heldList = () => Object.values(S.users).filter(u => u.hold && remaining(u).length).sort((a, b) => a.hold - b.hold);
 function sortedQueue() {
-  return Object.values(S.users).filter(u => remaining(u).length).sort((a, b) => {
+  return Object.values(S.users).filter(u => remaining(u).length && !u.hold).sort((a, b) => {
+    // คนที่ถูกพักแล้วส่งคำถามใหม่มา ได้กลับมาตอบต่อก่อน (ต่อจากคนที่กำลังตอบ)
+    const ba = a.backAt || 0, bb = b.backAt || 0;
+    if (ba || bb) { if (!ba) return 1; if (!bb) return -1; if (ba !== bb) return ba - bb; }
     const ka = remaining(a)[0], kb = remaining(b)[0];
     const ra = tierCfg(ka).jump ? tierIdx(ka) : 999, rb = tierCfg(kb).jump ? tierIdx(kb) : 999;
     // ระดับเดียวกัน: คนที่พิมพ์คำถามมาก่อนขึ้นก่อน / ยังไม่พิมพ์ไปต่อท้าย (เรียงตามเวลาส่งของขวัญ)
@@ -605,7 +619,8 @@ function renderQueue() {
   $('#stC').textContent = Object.values(S.users).reduce((a, u) => a + (u.coins || 0), 0).toLocaleString();
   $('#stP').textContent = Object.values(S.users).filter(hasAny).length;
   const sc = sessionCard();
-  if (!list.length && sc) { $('#queue').innerHTML = sc; return; }
+  if (!list.length && sc) { $('#queue').innerHTML = sc + heldHTML(); return; }
+  if (!list.length && heldList().length) { $('#queue').innerHTML = heldHTML(); return; }
   if (!list.length) { $('#queue').innerHTML = `<div class="empty"><div class="moon">☾</div><h3 style="margin:0 0 4px;font-weight:500;color:var(--ink)">ยังไม่มีใครรอคิว</h3>พอมีคนส่งของขวัญหรือพิมพ์ 💚<br>จะขึ้นที่นี่พร้อมคำถามของเขา</div>`; return; }
   $('#queue').innerHTML = sc + `<div class="sec"${sc ? ' style="margin-top:18px"' : ''}>${sc ? 'คิวต่อจากเหมาไลฟ์' : 'ตอบคนนี้ก่อน'}</div>` + list.map((u, i) => {
     const r = remaining(u), top = r[0], t = tierCfg(top);
@@ -622,8 +637,16 @@ function renderQueue() {
       <div class="actions">
         ${isBuy(top) ? `<button data-startbuy="${esc(u.id)}" data-tier="${esc(top)}" style="background:${esc(t.color)}">เริ่มเหมา ${left(u, top) * (+t.minutes || 0)} นาที</button>` : `<button data-use="${esc(u.id)}" data-tier="${esc(top)}" style="background:${esc(t.color)}">ตอบ ${esc(top)} แล้ว</button>`}
         ${t.kind === 'text' ? `<button class="ghost" data-reject="${esc(u.id)}" data-tier="${esc(top)}">ไม่พบสลิป</button>` : ''}
+        <button class="ghost" data-hold="${esc(u.id)}" title="คำถามไม่ตรงกับของขวัญ">พักไว้ ให้ถามใหม่</button>
       </div></article>`;
-  }).join('');
+  }).join('') + heldHTML();
+}
+function heldHTML() {
+  const h = heldList(); if (!h.length) return '';
+  return `<div class="sec" style="margin-top:22px">พักไว้ · รอคำถามใหม่ (${h.length})</div>` + h.map(u => `<article class="qcard" style="opacity:.75">
+    <div class="who" data-open="${esc(u.id)}">${avatar(u)}<div class="grow"><div class="nick">${esc(u.nickname)}</div><div class="uid">พักเมื่อ ${ago(u.hold)}ที่แล้ว · พิมพ์คำถามใหม่เมื่อไรจะกลับเข้าคิวเอง</div></div></div>
+    <div class="chips">${chips(u)}</div>
+    <div class="actions"><button class="soft" data-unhold="${esc(u.id)}">กลับเข้าคิวเลย</button></div></article>`).join('');
 }
 function passFilter(m) {
   const u = S.users[m.uid] || {}, q = $('#search').value.trim().toLowerCase();
@@ -657,12 +680,14 @@ function act(uid, k, kind) {
   const u = S.users[uid]; if (!u) return;
   if (kind === 'undo') { if ((u.used[k] || 0) > 0) u.used[k]--; else if ((u.rejected[k] || 0) > 0) u.rejected[k]--; }
   else if (left(u, k) > 0) { const f = kind === 'reject' ? 'rejected' : 'used'; u[f][k] = (u[f][k] || 0) + 1; }
-  if (kind !== 'undo') { nextPin(u); if (left(u, k) > 0) u.since[k] = Date.now(); if (S.current === uid) S.current = null; }
+  if (kind !== 'undo') { nextPin(u); if (left(u, k) > 0) u.since[k] = Date.now(); if (S.current === uid) S.current = null; u.backAt = 0; }
   save(); renderAll();
 }
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-use],[data-undo],[data-reject],[data-open],[data-close],[data-mv],[data-del],[data-pin],[data-startbuy],[data-adj],[data-endbuy],[data-setcur]'); if (!t) return;
+  const t = e.target.closest('[data-use],[data-undo],[data-reject],[data-open],[data-close],[data-mv],[data-del],[data-pin],[data-startbuy],[data-adj],[data-endbuy],[data-setcur],[data-hold],[data-unhold]'); if (!t) return;
   const d = t.dataset;
+  if (d.hold) return holdUser(d.hold);
+  if (d.unhold) { const u = S.users[d.unhold]; if (u) { unhold(u); save(); renderAll(); } return; }
   if (d.setcur) { S.current = d.setcur; save(); closeSheet(); renderAll(); tab('queue'); toast('ย้ายขึ้นตอบตอนนี้แล้ว'); return; }
   if (d.startbuy) { if (S.session && !S.session.warned) { toast('มีคนเหมาไลฟ์อยู่ — กดจบเหมาก่อน'); return; } startBuy(d.startbuy, d.tier); return; }
   if (d.adj) return adjBuy(+d.adj);
@@ -936,6 +961,7 @@ const HELP = `<div class="row"><h2 class="grow" style="margin:0;font-weight:500;
 <li>คนพิมพ์ 💚 จะขึ้นป้าย <b>เช็กสลิปก่อน</b> ถ้าไม่เจอสลิปใน LINE OA กด <b>ไม่พบสลิป</b></li>
 <li>พิมพ์ 💚 ซ้ำๆ ได้แค่ 1 สิทธิ์ จนกว่าจะตอบหรือกดไม่พบสลิป</li>
 <li><b>เหมาไลฟ์:</b> ถึงคิวกด <b>เริ่มเหมา</b> จะจับเวลาให้ (ส่ง 2 ชิ้น = เวลา 2 เท่า) ปรับ ±1 นาทีได้ หมดเวลามีเสียงเตือน แล้วกด <b>จบเหมา</b></li>
+<li>คำถามไม่ตรงกับของขวัญ กด <b>พักไว้ ให้ถามใหม่</b> — เขาจะไปอยู่ช่องพักไว้ พอพิมพ์คำถามใหม่ จะกลับเข้าคิวต่อจากคนที่กำลังตอบ</li>
 <li>แตะชื่อใครก็ได้ = ดูประวัติ · กดผิดกด ↶</li></ul></div>
 <div class="card"><h3>ใช้ 2 จอ</h3>ล็อกอินบัญชีเดียวกันทั้ง 2 เครื่อง · ตั้งค่า → <b>ใช้ 2 จอ</b>: เครื่องที่ต่อไลฟ์เลือก <b>เบื้องหลัง</b> อีกเครื่องเลือก <b>จอหมอดู</b> · ออกจากจอหมอดูกด ⚙ มุมขวาบน</div>
 <div class="card"><h3>ลองก่อนไลฟ์จริง</h3>ตั้งค่า → <b>ลองโหมดทดลอง</b> แล้วอย่าลืมล้างข้อมูลหลังลอง</div>`;
