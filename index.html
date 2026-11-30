@@ -251,6 +251,7 @@ ol,ul{padding-left:20px;margin:6px 0}
       <button class="ghost grow" id="demo">ลองโหมดทดลอง</button>
       <button class="ghost grow" id="reset" style="color:var(--red)">ล้างข้อมูลไลฟ์นี้</button>
     </div>
+    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 10</div>
     <details id="dbg" class="card" style="margin-top:12px"><summary>ตรวจข้อมูลที่ได้รับ (สำหรับแก้ปัญหา)</summary>
       <button class="soft sm" id="dbgCopy" style="margin-top:10px">คัดลอก</button><pre id="dbgOut"></pre></details>
   </section>
@@ -736,7 +737,11 @@ document.addEventListener('click', e => {
   room.send({ type: 'broadcast', event: 'act', payload: { uid: b.dataset.stuse, tier: b.dataset.tier, kind: 'use' } });
   b.disabled = true; b.textContent = 'ส่งแล้ว…';
 });
-setInterval(() => { if (role === 'main') pushSnap(); }, 15000);
+setInterval(() => { if (role === 'main') pushSnap(); }, 10000);
+// จอหมอดูถามหาข้อมูลซ้ำทุก 4 วิ จนกว่าจะได้ (เผื่อเครื่องเบื้องหลังเพิ่งเปิด)
+setInterval(() => { if (role === 'view' && room && roomState === 'SUBSCRIBED' && (!lastSnap || Date.now() - lastSnap.t > 30000)) room.send({ type: 'broadcast', event: 'hello', payload: {} }); }, 4000);
+// กลับเข้าแอป: ต่อห้องใหม่ถ้าหลุด
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && me && roomState !== 'SUBSCRIBED') joinRoom(); });
 
 // ================= วิธีใช้ =================
 const HELP = `<div class="row"><h2 class="grow" style="margin:0;font-weight:500;font-size:22px">วิธีใช้คิวดูดวง</h2><button class="ghost sm" data-close>ปิด</button></div>
