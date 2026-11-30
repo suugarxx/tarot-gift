@@ -81,6 +81,12 @@ main{padding:14px 14px calc(96px + var(--safe-b));max-width:720px;margin:0 auto}
 .qcard.top .bubble{font-size:17px;background:#ffffff14}
 
 .bubble small{font-size:12px;margin-left:4px}
+.buy{background:linear-gradient(160deg,#5a2a4a,#2b1d44 70%)!important;border-color:#ff9f43!important}
+.cd{font-family:Mitr;font-weight:500;font-size:44px;line-height:1;letter-spacing:.02em;color:#ffd9a8;margin-top:12px;font-variant-numeric:tabular-nums}
+.cd.over{color:var(--red);animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.35}}
+.cdbar{height:6px;border-radius:9px;background:#ffffff14;margin-top:10px;overflow:hidden}.cdbar i{display:block;height:100%;background:#ff9f43;border-radius:9px}
+#stage .cd{font-size:clamp(56px,18vw,110px);text-align:center;margin:10px 0}
 .rep{display:inline-block;font-size:11px;font-weight:700;background:#ffffff1a;color:var(--mut);border-radius:99px;padding:0 7px;margin-left:4px;vertical-align:2px}
 .gifts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .gift{display:inline-flex;align-items:center;gap:6px;background:#ffffff10;border-radius:12px;padding:4px 10px 4px 4px;font-size:13px}
@@ -231,6 +237,7 @@ ol,ul{padding-left:20px;margin:6px 0}
       <div class="row" style="margin-top:10px;flex-wrap:wrap">
         <button class="soft sm" id="addGiftTier">+ แพ็กเกจของขวัญ</button>
         <button class="soft sm" id="addTextTier">+ แพ็กเกจพิมพ์คำ (เช่น 💚)</button>
+        <button class="soft sm" id="addBuyTier">+ แพ็กเกจเหมาไลฟ์ (จับเวลา)</button>
       </div>
       <label class="check"><input type="checkbox" id="countOthers"> นับของขวัญที่ไม่อยู่ในแพ็กเกจเป็นคิว "อื่นๆ" ด้วย</label>
       <div id="seen" style="margin-top:12px"></div>
@@ -261,7 +268,7 @@ ol,ul{padding-left:20px;margin:6px 0}
       <button class="ghost grow" id="demo">ลองโหมดทดลอง</button>
       <button class="ghost grow" id="reset" style="color:var(--red)">ล้างข้อมูลไลฟ์นี้</button>
     </div>
-    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 15</div>
+    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 16</div>
     <details id="dbg" class="card" style="margin-top:12px"><summary>ตรวจข้อมูลที่ได้รับ (สำหรับแก้ปัญหา)</summary>
       <button class="soft sm" id="dbgCopy" style="margin-top:10px">คัดลอก</button><pre id="dbgOut"></pre></details>
   </section>
@@ -301,7 +308,7 @@ function migrateTiers(t) {
   out.splice(Math.min(1, out.length), 0, { kind: 'text', match: '💚', label: 'โอน LINE', color: '#5fe3a7' });
   return out.map(x => ({ ...x, jump: /ลัดคิว/.test(x.label || '') }));
 }
-const emptyState = () => ({ users: {}, chat: [], giftsSeen: {} });
+const emptyState = () => ({ users: {}, chat: [], giftsSeen: {}, session: null });
 let S = { config: { username: '', signApiKey: '', tiers: defaultTiers() }, ...emptyState() };
 try { const d = JSON.parse(localStorage.getItem(LS)); if (d) S = { ...S, ...d, config: { ...S.config, ...d.config } }; } catch {}
 S.config.tiers = migrateTiers(S.config.tiers);
@@ -515,7 +522,7 @@ function chips(u) {
   if (!u || (!u.coins && !Object.keys(u.credits || {}).length)) return `<span class="chip none">ยังไม่ส่งของขวัญ</span>`;
   const r = remaining(u);
   if (!r.length) return `<span class="chip used">ใช้สิทธิ์ครบแล้ว${u.coins ? ' · ' + u.coins + ' เหรียญ' : ''}</span>`;
-  return r.map(k => { const t = tierCfg(k); return `<span class="chip" style="background:${esc(t.color)}">${esc(k)} ×${left(u, k)}</span>` + (t.kind === 'text' ? `<span class="chip warn">เช็กสลิปก่อน</span>` : ''); }).join('');
+  return r.map(k => { const t = tierCfg(k); return `<span class="chip" style="background:${esc(t.color)}">${esc(k)} ${+t.minutes > 0 ? left(u, k) * t.minutes + ' นาที' : '×' + left(u, k)}</span>` + (t.kind === 'text' ? `<span class="chip warn">เช็กสลิปก่อน</span>` : ''); }).join('');
 }
 const times = m => m.n > 1 ? ` <span class="rep">×${m.n}</span>` : '';
 const hasAny = u => u.coins || Object.keys(u.credits || {}).length;
@@ -528,6 +535,42 @@ function giftStrip(list, big) {
   if (!list.length) return '';
   return `<div class="gifts${big ? ' big' : ''}">` + list.map(x => `<span class="gift" title="${esc(x.name)}">${x.image ? `<img src="${esc(x.image)}" alt="" referrerpolicy="no-referrer">` : `<span class="gem">${esc(x.emoji || '🎁')}</span>`}<span><b>${esc(x.name)}</b> ×${x.n}</span></span>`).join('') + '</div>';
 }
+// ---- เหมาไลฟ์ (จับเวลา) ----
+const isBuy = k => +tierCfg(k).minutes > 0;
+const fmt = ms => { const neg = ms < 0, a = Math.abs(ms) / 1000 | 0; return (neg ? '-' : '') + String(a / 60 | 0).padStart(2, '0') + ':' + String(a % 60).padStart(2, '0'); };
+function startBuy(uid, k) {
+  const u = S.users[uid]; if (!u || left(u, k) <= 0) return;
+  const n = left(u, k), mins = n * (+tierCfg(k).minutes || 0);
+  u.used[k] = (u.used[k] || 0) + n;
+  S.session = { uid, label: k, start: Date.now(), end: Date.now() + mins * 60e3, total: mins * 60e3, pin: (u.pin || {})[k] || null, warned: false };
+  toast(`เริ่มเหมาไลฟ์ ${u.nickname} ${mins} นาที`); save(); renderAll();
+}
+function adjBuy(min) { if (!S.session) return; S.session.end += min * 60e3; S.session.total = Math.max(60e3, S.session.total + min * 60e3); S.session.warned = S.session.end <= Date.now(); save(); renderAll(); }
+function endBuy() { if (!S.session) return; const u = S.users[S.session.uid]; S.session = null; toast('จบเหมาไลฟ์' + (u ? ' ' + u.nickname : '')); save(); renderAll(); }
+function sessionCard() {
+  const ss = S.session; if (!ss) return '';
+  const u = S.users[ss.uid] || { id: ss.uid, nickname: ss.uid }, t = tierCfg(ss.label);
+  const later = S.chat.filter(m => m.uid === u.id && m.t > (ss.pin ? ss.pin.t : ss.start - 60e3)).slice(-3);
+  return `<div class="sec">กำลังเหมาไลฟ์</div><article class="qcard top buy">
+    <div class="who" data-open="${esc(u.id)}">${avatar(u, t.color)}<div class="grow"><div class="nick">${esc(u.nickname)}</div><div class="uid">${esc(ss.label)} · ${Math.round(ss.total / 60e3)} นาที</div></div></div>
+    <div class="cd" data-end="${ss.end}">${fmt(ss.end - Date.now())}</div>
+    <div class="cdbar"><i data-bar="${ss.end}" data-total="${ss.total}" style="width:${Math.max(0, Math.min(100, (ss.end - Date.now()) / ss.total * 100))}%"></i></div>
+    ${giftStrip(giftList(u), true)}
+    <div class="bubble">${ss.pin ? `<div class="qlabel">คำถาม</div><div>${esc(ss.pin.text)}</div>` : ''}${later.map(m => `<div class="later" style="white-space:normal">${esc(m.text)}${times(m)}</div>`).join('') || (ss.pin ? '' : '<small class="mut">ยังไม่มีข้อความ</small>')}</div>
+    <div class="actions"><button class="soft" data-adj="-1">−1 นาที</button><button class="soft" data-adj="1">+1 นาที</button><button class="soft" data-adj="5">+5</button><button data-endbuy style="background:#ff9f43">จบเหมา</button></div>
+  </article>`;
+}
+// อัปเดตนาฬิกาทุกวินาที + เตือนตอนหมดเวลา
+setInterval(() => {
+  document.querySelectorAll('.cd[data-end]').forEach(el => { const ms = +el.dataset.end - Date.now() + (+el.dataset.skew || 0); el.textContent = ms > 0 ? fmt(ms) : 'หมดเวลา ' + fmt(ms); el.classList.toggle('over', ms <= 0); });
+  document.querySelectorAll('[data-bar]').forEach(el => { const ms = +el.dataset.bar - Date.now() + (+el.dataset.skew || 0); el.style.width = Math.max(0, Math.min(100, ms / +el.dataset.total * 100)) + '%'; });
+  const ss = S.session;
+  if (ss && role === 'main') {
+    const ms = ss.end - Date.now();
+    if (!ss.warn1 && ms <= 60e3 && ms > 0 && ss.total > 90e3) { ss.warn1 = true; toast('เหลือ 1 นาที'); ding(); save(); }
+    if (!ss.warned && ms <= 0) { ss.warned = true; toast('หมดเวลาเหมาไลฟ์ ' + (S.users[ss.uid]?.nickname || '')); ding(); setTimeout(ding, 500); setTimeout(ding, 1000); save(); }
+  }
+}, 1000);
 function queueList() {
   return Object.values(S.users).filter(u => remaining(u).length).sort((a, b) => {
     const ka = remaining(a)[0], kb = remaining(b)[0];
@@ -541,8 +584,10 @@ function renderQueue() {
   $('#stQ').textContent = list.length;
   $('#stC').textContent = Object.values(S.users).reduce((a, u) => a + (u.coins || 0), 0).toLocaleString();
   $('#stP').textContent = Object.values(S.users).filter(hasAny).length;
+  const sc = sessionCard();
+  if (!list.length && sc) { $('#queue').innerHTML = sc; return; }
   if (!list.length) { $('#queue').innerHTML = `<div class="empty"><div class="moon">☾</div><h3 style="margin:0 0 4px;font-weight:500;color:var(--ink)">ยังไม่มีใครรอคิว</h3>พอมีคนส่งของขวัญหรือพิมพ์ 💚<br>จะขึ้นที่นี่พร้อมคำถามของเขา</div>`; return; }
-  $('#queue').innerHTML = `<div class="sec">ตอบคนนี้ก่อน</div>` + list.map((u, i) => {
+  $('#queue').innerHTML = sc + `<div class="sec"${sc ? ' style="margin-top:18px"' : ''}>${sc ? 'คิวต่อจากเหมาไลฟ์' : 'ตอบคนนี้ก่อน'}</div>` + list.map((u, i) => {
     const r = remaining(u), top = r[0], t = tierCfg(top);
     const pin = (u.pin || {})[top];
     const later = S.chat.filter(m => m.uid === u.id && m.t > (pin ? pin.t : (u.since[top] || 0)));
@@ -555,7 +600,7 @@ function renderQueue() {
       <div class="bubble">${pin ? `<div class="qlabel">คำถาม</div><div>${esc(pin.text)}<small class="mut">${ago(pin.t)}</small></div>` : '<small class="mut">ยังไม่ได้พิมพ์คำถาม — ข้อความแรกที่พิมพ์จะถูกปักเป็นคำถาม</small>'}
         ${latest && (!pin || latest.t !== pin.t) ? `<div class="later" data-open="${esc(u.id)}">ล่าสุด: ${esc(latest.text)}${times(latest)}${later.length > 1 ? ` <span class="mut">(+${later.length - 1})</span>` : ''}</div>` : ''}</div>
       <div class="actions">
-        <button data-use="${esc(u.id)}" data-tier="${esc(top)}" style="background:${esc(t.color)}">ตอบ ${esc(top)} แล้ว</button>
+        ${isBuy(top) ? `<button data-startbuy="${esc(u.id)}" data-tier="${esc(top)}" style="background:${esc(t.color)}">เริ่มเหมา ${left(u, top) * (+t.minutes || 0)} นาที</button>` : `<button data-use="${esc(u.id)}" data-tier="${esc(top)}" style="background:${esc(t.color)}">ตอบ ${esc(top)} แล้ว</button>`}
         ${t.kind === 'text' ? `<button class="ghost" data-reject="${esc(u.id)}" data-tier="${esc(top)}">ไม่พบสลิป</button>` : ''}
       </div></article>`;
   }).join('');
@@ -595,8 +640,11 @@ function act(uid, k, kind) {
   save(); renderAll();
 }
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-use],[data-undo],[data-reject],[data-open],[data-close],[data-mv],[data-del],[data-pin]'); if (!t) return;
+  const t = e.target.closest('[data-use],[data-undo],[data-reject],[data-open],[data-close],[data-mv],[data-del],[data-pin],[data-startbuy],[data-adj],[data-endbuy]'); if (!t) return;
   const d = t.dataset;
+  if (d.startbuy) { if (S.session && !S.session.warned) { toast('มีคนเหมาไลฟ์อยู่ — กดจบเหมาก่อน'); return; } startBuy(d.startbuy, d.tier); return; }
+  if (d.adj) return adjBuy(+d.adj);
+  if ('endbuy' in d) return endBuy();
   if (d.pin) { const u = S.users[d.pin], k = u && remaining(u)[0], m = S.chat.find(c => c.uid === d.pin && c.t === +d.t); if (u && k && m) { u.pin ||= {}; u.pin[k] = { text: m.text, t: m.t }; save(); renderAll(); toast('ปักเป็นคำถามแล้ว'); } }
   else if (d.use) act(d.use, d.tier, 'use');
   else if (d.reject) act(d.reject, d.tier, 'reject');
@@ -616,7 +664,7 @@ function renderTiers() {
     <div class="fields">
       <input value="${esc(t.label)}" data-i="${i}" data-k="label" placeholder="ชื่อแพ็กเกจ" aria-label="ชื่อแพ็กเกจ">
       <input value="${esc(t.match)}" data-i="${i}" data-k="match" ${t.kind === 'gift' ? 'list="giftNames" placeholder="ชื่อของขวัญ เช่น Rose"' : 'placeholder="คำที่พิมพ์ เช่น 💚"'} aria-label="ตัวจับ">
-      <div class="meta"><label style="display:inline-flex;align-items:center;gap:5px;color:${t.jump ? 'var(--pink)' : 'inherit'}"><input type="checkbox" data-i="${i}" data-k="jump" ${t.jump ? 'checked' : ''} style="width:18px;height:18px;accent-color:var(--pink)">ลัดคิว</label> · ${t.kind === 'gift' ? 'ของขวัญ' : 'พิมพ์คำ (เช็กสลิป)'} · สี <input type="color" value="${esc(t.color)}" data-i="${i}" data-k="color" aria-label="สี"><button class="ghost sm" data-del="${i}" style="min-height:30px;padding:2px 10px;margin-left:auto">ลบ</button></div>
+      <div class="meta"><label style="display:inline-flex;align-items:center;gap:5px;color:${t.jump ? 'var(--pink)' : 'inherit'}"><input type="checkbox" data-i="${i}" data-k="jump" ${t.jump ? 'checked' : ''} style="width:18px;height:18px;accent-color:var(--pink)">ลัดคิว</label> · ${t.kind === 'gift' ? `เหมา <input type="number" min="0" inputmode="numeric" value="${+t.minutes || 0}" data-i="${i}" data-k="minutes" style="width:58px;padding:4px 6px;font-size:14px" aria-label="นาทีเหมาไลฟ์"> นาที` : 'พิมพ์คำ (เช็กสลิป)'} · สี <input type="color" value="${esc(t.color)}" data-i="${i}" data-k="color" aria-label="สี"><button class="ghost sm" data-del="${i}" style="min-height:30px;padding:2px 10px;margin-left:auto">ลบ</button></div>
     </div>
     <div class="move"><button data-mv="${i}" data-dir="-1" ${i ? '' : 'disabled'} aria-label="เลื่อนขึ้น">▲</button><button data-mv="${i}" data-dir="1" ${i < n - 1 ? '' : 'disabled'} aria-label="เลื่อนลง">▼</button></div>
   </div>`).join('');
@@ -632,10 +680,11 @@ function renderSettings() {
 }
 function readTiers() {
   const t = S.config.tiers.map(x => ({ ...x }));
-  document.querySelectorAll('#tiers input[data-k]').forEach(el => { t[el.dataset.i][el.dataset.k] = el.type === 'checkbox' ? el.checked : el.value.trim(); });
+  document.querySelectorAll('#tiers input[data-k]').forEach(el => { t[el.dataset.i][el.dataset.k] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Math.max(0, +el.value || 0) : el.value.trim(); });
   return t.filter(x => x.label);
 }
 $('#addGiftTier').onclick = () => { S.config.tiers = readTiers(); S.config.tiers.push({ kind: 'gift', match: '', label: 'แพ็กเกจใหม่', color: '#ff7eb6' }); renderTiers(); };
+$('#addBuyTier').onclick = () => { S.config.tiers = readTiers(); S.config.tiers.unshift({ kind: 'gift', match: '', label: 'เหมาไลฟ์', color: '#ff9f43', jump: true, minutes: 10 }); renderTiers(); };
 $('#addTextTier').onclick = () => { S.config.tiers = readTiers(); S.config.tiers.push({ kind: 'text', match: '💚', label: 'โอน LINE', color: '#5fe3a7' }); renderTiers(); };
 $('#saveCfg').onclick = () => { S.config.tiers = readTiers(); S.config.signApiKey = $('#signKey').value.trim(); S.config.countOthers = $('#countOthers').checked; recomputeCredits(); save(); renderSettings(); renderAll(); if (sb && me) cloudSave(); else toast('บันทึกแล้ว'); };
 $('#demo').onclick = demo;
@@ -731,11 +780,12 @@ function snapshot() {
   return {
     t: Date.now(),
     status: $('#status span').textContent, live: $('#status').classList.contains('live'),
+    session: S.session ? (() => { const ss = S.session, u = S.users[ss.uid] || { id: ss.uid, nickname: ss.uid }; const later = S.chat.filter(m => m.uid === u.id && m.t > (ss.pin ? ss.pin.t : ss.start - 60e3)); return { id: u.id, nickname: u.nickname, avatar: u.avatar || '', label: ss.label, color: tierCfg(ss.label).color, remain: ss.end - Date.now(), total: ss.total, pin: ss.pin ? ss.pin.text : '', latest: later.length ? later[later.length - 1].text : '', gifts: giftList(u) }; })() : null,
     queue: queueList().slice(0, 8).map(u => {
       const r = remaining(u), top = r[0], pin = (u.pin || {})[top];
       const later = S.chat.filter(m => m.uid === u.id && m.t > (pin ? pin.t : (u.since[top] || 0)));
       return { id: u.id, nickname: u.nickname, avatar: u.avatar || '', top, since: u.since[top] || 0,
-        chips: r.map(k => ({ k, n: left(u, k), c: tierCfg(k).color, text: tierCfg(k).kind === 'text' })), gifts: giftList(u),
+        chips: r.map(k => ({ k, n: left(u, k), c: tierCfg(k).color, text: tierCfg(k).kind === 'text', buy: isBuy(k) })), gifts: giftList(u),
         pin: pin ? pin.text : '', latest: later.length ? later[later.length - 1].text : '' };
     }),
   };
@@ -750,7 +800,7 @@ async function joinRoom() {
   leaveRoom();
   try { await sb.realtime.setAuth(); } catch {}
   room = sb.channel('room:' + me.id, { config: { private: true, broadcast: { self: false } } });
-  room.on('broadcast', { event: 'snap' }, ({ payload }) => { if (role === 'view') { lastSnap = payload; renderStage(); } });
+  room.on('broadcast', { event: 'snap' }, ({ payload }) => { if (role === 'view') { lastSnap = payload; lastSnap.recv = Date.now(); renderStage(); } });
   room.on('broadcast', { event: 'hello' }, () => { if (role === 'main') { viewersSeen = Date.now(); updateRoomInfo(); pushSnap(true); } });
   room.on('broadcast', { event: 'act' }, ({ payload }) => { if (role === 'main' && payload) { act(payload.uid, payload.tier, payload.kind); toast('จอหมอดูกดตอบแล้ว'); } });
   room.subscribe(st => {
@@ -784,6 +834,19 @@ function renderStage() {
   st.className = 'pill ' + (fresh && lastSnap.live ? 'live' : ok ? 'connecting' : 'error');
   st.querySelector('span').textContent = !sb || !me ? 'ต้องล็อกอินก่อน' : !ok ? 'กำลังเชื่อมห้อง…' : !lastSnap ? 'รอเครื่องเบื้องหลังเปิดแอป…' : 'จอหมอดู · ' + lastSnap.status;
   const q = lastSnap?.queue || [];
+  const ss = lastSnap?.session;
+  if (ss) {
+    const end = (lastSnap.recv || Date.now()) + ss.remain;
+    $('#stNow').innerHTML = `<div class="lbl" style="color:#ff9f43">${/เหมา/.test(ss.label) ? esc(ss.label) : "เหมาไลฟ์ · " + esc(ss.label)}</div>
+      <div class="who">${avatar(ss, ss.color)}<div class="grow"><div class="nick">${esc(ss.nickname)}</div></div></div>
+      <div class="cd" data-end="${end}">${fmt(end - Date.now())}</div>
+      <div class="cdbar"><i data-bar="${end}" data-total="${ss.total}"></i></div>
+      ${giftStrip(ss.gifts || [], true)}
+      ${ss.pin ? `<div class="q">${esc(ss.pin)}</div>` : ''}${ss.latest && ss.latest !== ss.pin ? `<div class="later">ล่าสุด: ${esc(ss.latest)}</div>` : ''}`;
+    $('#stNextLbl').hidden = !q.length;
+    $('#stNext').innerHTML = q.map((x, i) => `<div class="nx"><small class="mut">#${i + 1}</small><b>${esc(x.nickname)}</b><small style="color:${esc(x.chips[0]?.c || '')}">${esc(x.top)}</small></div>`).join('');
+    return;
+  }
   if (!q.length) { $('#stNow').innerHTML = `<div class="empty"><div class="moon">☾</div><h2 style="margin:0;font-weight:500;color:var(--ink)">ยังไม่มีใครรอคิว</h2></div>`; $('#stNext').innerHTML = ''; $('#stNextLbl').hidden = true; return; }
   const u = q[0], c0 = u.chips[0] || {};
   $('#stNow').innerHTML = `<div class="lbl">ตอบคนนี้</div>
@@ -792,7 +855,7 @@ function renderStage() {
     ${giftStrip(u.gifts || [], true)}
     <div class="q">${u.pin ? esc(u.pin) : '<span class="mut">ยังไม่ได้พิมพ์คำถาม</span>'}</div>
     ${u.latest && u.latest !== u.pin ? `<div class="later">ล่าสุด: ${esc(u.latest)}</div>` : ''}
-    <button class="stdone" data-stuse="${esc(u.id)}" data-tier="${esc(u.top)}" style="background:${esc(c0.c || 'var(--lav)')}">ตอบแล้ว</button>`;
+    ${c0.buy ? `<div class="later" style="text-align:center;margin-top:16px">รอเบื้องหลังกด "เริ่มเหมา"</div>` : `<button class="stdone" data-stuse="${esc(u.id)}" data-tier="${esc(u.top)}" style="background:${esc(c0.c || 'var(--lav)')}">ตอบแล้ว</button>`}`;
   $('#stNextLbl').hidden = q.length < 2;
   $('#stNext').innerHTML = q.slice(1).map((x, i) => `<div class="nx"><small class="mut">#${i + 2}</small><b>${esc(x.nickname)}</b><small style="color:${esc(x.chips[0]?.c || '')}">${esc(x.top)}</small></div>`).join('');
 }
@@ -822,6 +885,7 @@ const HELP = `<div class="row"><h2 class="grow" style="margin:0;font-weight:500;
 <li>การ์ดใหญ่บนสุด = คนที่ต้องตอบตอนนี้ ตอบเสร็จกด <b>ตอบ…แล้ว</b></li>
 <li>คนพิมพ์ 💚 จะขึ้นป้าย <b>เช็กสลิปก่อน</b> ถ้าไม่เจอสลิปใน LINE OA กด <b>ไม่พบสลิป</b></li>
 <li>พิมพ์ 💚 ซ้ำๆ ได้แค่ 1 สิทธิ์ จนกว่าจะตอบหรือกดไม่พบสลิป</li>
+<li><b>เหมาไลฟ์:</b> ถึงคิวกด <b>เริ่มเหมา</b> จะจับเวลาให้ (ส่ง 2 ชิ้น = เวลา 2 เท่า) ปรับ ±1 นาทีได้ หมดเวลามีเสียงเตือน แล้วกด <b>จบเหมา</b></li>
 <li>แตะชื่อใครก็ได้ = ดูประวัติ · กดผิดกด ↶</li></ul></div>
 <div class="card"><h3>ใช้ 2 จอ</h3>ล็อกอินบัญชีเดียวกันทั้ง 2 เครื่อง · ตั้งค่า → <b>ใช้ 2 จอ</b>: เครื่องที่ต่อไลฟ์เลือก <b>เบื้องหลัง</b> อีกเครื่องเลือก <b>จอหมอดู</b> · ออกจากจอหมอดูกด ⚙ มุมขวาบน</div>
 <div class="card"><h3>ลองก่อนไลฟ์จริง</h3>ตั้งค่า → <b>ลองโหมดทดลอง</b> แล้วอย่าลืมล้างข้อมูลหลังลอง</div>`;
