@@ -139,6 +139,28 @@ label.lb{display:block;font-size:13px;color:var(--mut);margin:12px 0 6px}
 #login input{margin-top:10px}
 #login button{width:100%;margin-top:10px}
 #loginMsg{min-height:22px;font-size:14px;margin-top:10px}
+/* จอหมอดู (stage) */
+#stage{position:fixed;inset:0;z-index:20;background:radial-gradient(90% 60% at 50% 0%,#3a2563,var(--bg) 70%);display:none;flex-direction:column;padding:calc(14px + var(--safe-t)) 18px calc(14px + var(--safe-b))}
+body.stagemode #stage{display:flex}
+body.stagemode header,body.stagemode main,body.stagemode .tabbar{display:none}
+.stbar{display:flex;align-items:center;gap:10px}
+.stbar .pill{flex:1}
+.now{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:0}
+.now .lbl{font-family:Mitr;color:var(--pink);font-size:16px;margin-bottom:8px}
+.now .who .av{width:72px;height:72px;font-size:30px}
+.now .nick{font-size:clamp(26px,7vw,44px);white-space:normal}
+.now .q{font-size:clamp(24px,6.4vw,40px);line-height:1.35;margin-top:18px;background:#ffffff12;border-radius:6px 22px 22px 22px;padding:18px 20px;word-break:break-word}
+.now .later{margin-top:10px;color:var(--mut);font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.now .chips .chip{font-size:16px;padding:4px 14px}
+.nexts{display:flex;gap:8px;overflow-x:auto;margin-top:14px;padding-bottom:4px;scrollbar-width:none}
+.nx{flex:none;min-width:130px;background:#ffffff0d;border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.nx b{font-family:Mitr;font-weight:500;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px}
+.nx small{font-size:12px}
+.stdone{margin-top:14px;width:100%;min-height:56px;font-size:19px}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.mode button{background:#ffffff0d;color:var(--ink);border:1px solid var(--line);text-align:left;padding:12px;line-height:1.35}
+.mode button small{display:block;font-family:'Noto Sans Thai';font-weight:400}
+.mode button.on{border-color:var(--pink);background:#ff7eb61f}
 pre{white-space:pre-wrap;font-size:11px;max-height:280px;overflow:auto;background:#0004;padding:8px;border-radius:10px}
 a{color:var(--lav)}
 ol,ul{padding-left:20px;margin:6px 0}
@@ -212,6 +234,15 @@ ol,ul{padding-left:20px;margin:6px 0}
       <label class="check"><input type="checkbox" id="awake" checked> ไม่ให้จอดับระหว่างไลฟ์</label>
     </div>
 
+    <div class="card">
+      <h3>ใช้ 2 จอ</h3>
+      <small>ล็อกอินบัญชีเดียวกันทั้ง 2 เครื่อง แล้วเลือกหน้าที่ของเครื่องนี้</small>
+      <div class="mode">
+        <button data-role="main" id="roleMain">เบื้องหลัง<small>ต่อไลฟ์ กดตอบ เช็กสลิป</small></button>
+        <button data-role="view" id="roleView">จอหมอดู<small>ตัวใหญ่ อ่านคำถามอย่างเดียว</small></button>
+      </div>
+      <div class="mut" id="roomInfo" style="font-size:13px;margin-top:10px">ยังไม่ได้เชื่อมห้อง</div>
+    </div>
     <div class="card" id="acctCard" hidden><div class="row"><span class="grow">บันทึกขึ้นคลาวด์ด้วย<br><b id="acctEmail"></b></span><button class="ghost sm" id="logoutBtn">ออกจากระบบ</button></div></div>
 
     <button id="installBtn" style="width:100%;margin-bottom:10px;background:var(--pink)" hidden>ติดตั้งเป็นแอปบนมือถือ</button>
@@ -230,6 +261,13 @@ ol,ul{padding-left:20px;margin:6px 0}
   <button data-tab="chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>แชททั้งหมด</button>
   <button data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>ตั้งค่า</button>
 </nav>
+
+<section id="stage">
+  <div class="stbar"><div class="pill" id="stStatus"><i></i><span>กำลังรอเครื่องควบคุม…</span></div><button class="iconbtn" id="stExit" aria-label="ออกจากจอหมอดู">⚙</button></div>
+  <div class="now" id="stNow"></div>
+  <div class="sec" style="margin:10px 2px 0" id="stNextLbl" hidden>คิวถัดไป</div>
+  <div class="nexts" id="stNext"></div>
+</section>
 
 <div class="sheet" id="sheet"><div class="in"><div class="grab"></div><div id="sheetIn"></div></div></div>
 
@@ -359,6 +397,7 @@ const setLive = u => { try { localStorage.setItem(LIVE, JSON.stringify({ user: u
 const clearLive = () => { try { localStorage.removeItem(LIVE); } catch {} };
 const getLive = () => { try { const v = JSON.parse(localStorage.getItem(LIVE)); return v && Date.now() - v.t < 8 * 3600e3 ? v : null; } catch { return null; } };
 function resume() {
+  if (role === 'view') return;
   const v = getLive();
   if (!v || ws || demoT || !S.config.signApiKey) return;
   $('#uname').value = v.user; wantLive = true; retry = 0; openWs(v.user, S.config.signApiKey);
@@ -366,6 +405,7 @@ function resume() {
 const dbg = { types: {}, lastGift: null, last: null };
 const CLOSE = { 4404: 'ยังไม่ได้ไลฟ์ — เริ่มไลฟ์ก่อนแล้วกดเชื่อมต่อ', 4401: 'API key ไม่ถูกต้อง — เช็กในหน้าตั้งค่า', 4403: 'API key นี้ไม่มีสิทธิ์', 4429: 'เชื่อมต่อพร้อมกันเกินโควตา', 4005: 'ไลฟ์จบแล้ว', 4400: 'ชื่อผู้ใช้ไม่ถูกต้อง' };
 function connect() {
+  if (role === 'view') return;
   const user = $('#uname').value.trim().replace(/^@/, '');
   if (!user) return setStatus('error', 'ใส่ชื่อ TikTok ก่อน');
   if (!S.config.signApiKey) { setStatus('error', 'ยังไม่ได้ใส่ API key — ไปที่แท็บตั้งค่า'); tab('settings'); return; }
@@ -570,7 +610,7 @@ function renderDebug() {
 }
 $('#dbg').addEventListener('toggle', renderDebug);
 $('#dbgCopy').onclick = () => { navigator.clipboard?.writeText($('#dbgOut').textContent).then(() => toast('คัดลอกแล้ว'), () => toast('คัดลอกไม่ได้ — แคปหน้าจอแทน')); };
-function renderAll() { renderQueue(); renderChat(); if (openUid) openUser(openUid); }
+function renderAll() { renderQueue(); renderChat(); if (openUid) openUser(openUid); pushSnap(); }
 let raf; function soon() { cancelAnimationFrame(raf); raf = requestAnimationFrame(renderAll); }
 setInterval(renderQueue, 30000);
 
@@ -596,7 +636,7 @@ function setMe(user) {
   me = user || null;
   $('#login').classList.toggle('on', !!sb && !me);
   $('#acctCard').hidden = !me; $('#acctEmail').textContent = me?.email || '';
-  if (me) { cloudLoad(); maybeHelp(); }
+  if (me) { cloudLoad(); maybeHelp(); joinRoom(); } else leaveRoom();
 }
 const lgMsg = (t, ok) => { const el = $('#loginMsg'); el.textContent = t; el.style.color = ok ? 'var(--mint)' : 'var(--red)'; };
 const thErr = m => /Invalid login/i.test(m) ? 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' : /not confirmed/i.test(m) ? 'ยังไม่ได้ยืนยันอีเมล — เช็กกล่องจดหมาย' : /already registered/i.test(m) ? 'อีเมลนี้สมัครแล้ว กดเข้าสู่ระบบได้เลย' : /fetch/i.test(m) ? 'ต่อเซิร์ฟเวอร์ไม่ได้ — เช็กอินเทอร์เน็ต' : m;
@@ -619,6 +659,85 @@ if (sb) {
   sb.auth.onAuthStateChange((_e, session) => { if (!session) setMe(null); });
 }
 
+
+// ================= 2 จอ (Supabase Realtime) =================
+let role = 'main'; try { role = localStorage.getItem('tarotGift.role') || 'main'; } catch {}
+let room = null, roomState = 'off', snapT = null, lastSnap = null, viewersSeen = 0;
+function snapshot() {
+  return {
+    t: Date.now(),
+    status: $('#status span').textContent, live: $('#status').classList.contains('live'),
+    queue: queueList().slice(0, 8).map(u => {
+      const r = remaining(u), top = r[0], pin = (u.pin || {})[top];
+      const later = S.chat.filter(m => m.uid === u.id && m.t > (pin ? pin.t : (u.since[top] || 0)));
+      return { id: u.id, nickname: u.nickname, avatar: u.avatar || '', top, since: u.since[top] || 0,
+        chips: r.map(k => ({ k, n: left(u, k), c: tierCfg(k).color, text: tierCfg(k).kind === 'text' })),
+        pin: pin ? pin.text : '', latest: later.length ? later[later.length - 1].text : '' };
+    }),
+  };
+}
+function pushSnap(now) {
+  if (role !== 'main' || !room || roomState !== 'SUBSCRIBED') return;
+  clearTimeout(snapT);
+  snapT = setTimeout(() => room.send({ type: 'broadcast', event: 'snap', payload: snapshot() }), now ? 0 : 250);
+}
+async function joinRoom() {
+  if (!sb || !me) return;
+  leaveRoom();
+  try { await sb.realtime.setAuth(); } catch {}
+  room = sb.channel('room:' + me.id, { config: { private: true, broadcast: { self: false } } });
+  room.on('broadcast', { event: 'snap' }, ({ payload }) => { if (role === 'view') { lastSnap = payload; renderStage(); } });
+  room.on('broadcast', { event: 'hello' }, () => { if (role === 'main') { viewersSeen = Date.now(); updateRoomInfo(); pushSnap(true); } });
+  room.on('broadcast', { event: 'act' }, ({ payload }) => { if (role === 'main' && payload) { act(payload.uid, payload.tier, payload.kind); toast('จอหมอดูกดตอบแล้ว'); } });
+  room.subscribe(st => {
+    roomState = st; updateRoomInfo();
+    if (st === 'SUBSCRIBED') { if (role === 'view') room.send({ type: 'broadcast', event: 'hello', payload: {} }); else pushSnap(true); }
+  });
+}
+function leaveRoom() { if (room && sb) sb.removeChannel(room); room = null; roomState = 'off'; updateRoomInfo(); }
+function updateRoomInfo() {
+  const el = $('#roomInfo'); if (!el) return;
+  const ok = roomState === 'SUBSCRIBED';
+  el.textContent = !sb || !me ? 'ต้องล็อกอินก่อนถึงจะใช้ 2 จอได้' : ok ? (role === 'main' ? 'เชื่อมห้องแล้ว ✓' + (viewersSeen ? ' · จอหมอดูต่ออยู่' : ' · รอจอหมอดูเปิด') : 'เชื่อมห้องแล้ว ✓') : roomState === 'off' ? 'ยังไม่ได้เชื่อมห้อง' : 'กำลังเชื่อมห้อง… (' + roomState + ')';
+  el.style.color = ok ? 'var(--mint)' : '';
+  if (role === 'view') renderStage();
+}
+function setRole(r) {
+  role = r; try { localStorage.setItem('tarotGift.role', r); } catch {}
+  document.body.classList.toggle('stagemode', r === 'view');
+  $('#roleMain').classList.toggle('on', r === 'main'); $('#roleView').classList.toggle('on', r === 'view');
+  if (r === 'view') { stopAll(); renderStage(); keepAwakeAlways(); if (room && roomState === 'SUBSCRIBED') room.send({ type: 'broadcast', event: 'hello', payload: {} }); }
+  else { resume(); pushSnap(true); }
+  updateRoomInfo();
+}
+async function keepAwakeAlways() { try { if (navigator.wakeLock) lock = await navigator.wakeLock.request('screen'); } catch {} }
+document.querySelectorAll('[data-role]').forEach(b => b.onclick = () => { if (b.dataset.role === 'view' && (!sb || !me)) return toast('ล็อกอินก่อนถึงจะใช้จอหมอดูได้'); setRole(b.dataset.role); });
+$('#stExit').onclick = () => { setRole('main'); tab('settings'); };
+function renderStage() {
+  if (role !== 'view') return;
+  const st = $('#stStatus'), ok = roomState === 'SUBSCRIBED';
+  const fresh = lastSnap && ok;
+  st.className = 'pill ' + (fresh && lastSnap.live ? 'live' : ok ? 'connecting' : 'error');
+  st.querySelector('span').textContent = !sb || !me ? 'ต้องล็อกอินก่อน' : !ok ? 'กำลังเชื่อมห้อง…' : !lastSnap ? 'รอเครื่องเบื้องหลังเปิดแอป…' : 'จอหมอดู · ' + lastSnap.status;
+  const q = lastSnap?.queue || [];
+  if (!q.length) { $('#stNow').innerHTML = `<div class="empty"><div class="moon">☾</div><h2 style="margin:0;font-weight:500;color:var(--ink)">ยังไม่มีใครรอคิว</h2></div>`; $('#stNext').innerHTML = ''; $('#stNextLbl').hidden = true; return; }
+  const u = q[0], c0 = u.chips[0] || {};
+  $('#stNow').innerHTML = `<div class="lbl">ตอบคนนี้</div>
+    <div class="who">${avatar(u, c0.c)}<div class="grow"><div class="nick">${esc(u.nickname)}</div></div></div>
+    <div class="chips">${u.chips.map(c => `<span class="chip" style="background:${esc(c.c)}">${esc(c.k)} ×${c.n}</span>${c.text ? '<span class="chip warn">เช็กสลิปก่อน</span>' : ''}`).join('')}</div>
+    <div class="q">${u.pin ? esc(u.pin) : '<span class="mut">ยังไม่ได้พิมพ์คำถาม</span>'}</div>
+    ${u.latest && u.latest !== u.pin ? `<div class="later">ล่าสุด: ${esc(u.latest)}</div>` : ''}
+    <button class="stdone" data-stuse="${esc(u.id)}" data-tier="${esc(u.top)}" style="background:${esc(c0.c || 'var(--lav)')}">ตอบแล้ว</button>`;
+  $('#stNextLbl').hidden = q.length < 2;
+  $('#stNext').innerHTML = q.slice(1).map((x, i) => `<div class="nx"><small class="mut">#${i + 2}</small><b>${esc(x.nickname)}</b><small style="color:${esc(x.chips[0]?.c || '')}">${esc(x.top)}</small></div>`).join('');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-stuse]'); if (!b || !room) return;
+  room.send({ type: 'broadcast', event: 'act', payload: { uid: b.dataset.stuse, tier: b.dataset.tier, kind: 'use' } });
+  b.disabled = true; b.textContent = 'ส่งแล้ว…';
+});
+setInterval(() => { if (role === 'main') pushSnap(); }, 15000);
+
 // ================= วิธีใช้ =================
 const HELP = `<div class="row"><h2 class="grow" style="margin:0;font-weight:500;font-size:22px">วิธีใช้คิวดูดวง</h2><button class="ghost sm" data-close>ปิด</button></div>
 <div class="card" style="margin-top:14px"><h3>ตั้งค่าครั้งแรก</h3><ol>
@@ -635,6 +754,7 @@ const HELP = `<div class="row"><h2 class="grow" style="margin:0;font-weight:500;
 <li>คนพิมพ์ 💚 จะขึ้นป้าย <b>เช็กสลิปก่อน</b> ถ้าไม่เจอสลิปใน LINE OA กด <b>ไม่พบสลิป</b></li>
 <li>พิมพ์ 💚 ซ้ำๆ ได้แค่ 1 สิทธิ์ จนกว่าจะตอบหรือกดไม่พบสลิป</li>
 <li>แตะชื่อใครก็ได้ = ดูประวัติ · กดผิดกด ↶</li></ul></div>
+<div class="card"><h3>ใช้ 2 จอ</h3>ล็อกอินบัญชีเดียวกันทั้ง 2 เครื่อง · ตั้งค่า → <b>ใช้ 2 จอ</b>: เครื่องที่ต่อไลฟ์เลือก <b>เบื้องหลัง</b> อีกเครื่องเลือก <b>จอหมอดู</b> · ออกจากจอหมอดูกด ⚙ มุมขวาบน</div>
 <div class="card"><h3>ลองก่อนไลฟ์จริง</h3>ตั้งค่า → <b>ลองโหมดทดลอง</b> แล้วอย่าลืมล้างข้อมูลหลังลอง</div>`;
 function showHelp() { openUid = null; $('#sheetIn').innerHTML = HELP; $('#sheet').classList.add('on'); }
 function maybeHelp() { try { if (!localStorage.getItem('tarotGift.seenHelp2')) { showHelp(); localStorage.setItem('tarotGift.seenHelp2', '1'); } } catch {} }
@@ -655,7 +775,7 @@ window.addEventListener('popstate', () => {
 
 recomputeCredits(); renderSettings(); renderAll();
 setStatus('idle', S.config.signApiKey ? 'พร้อมแล้ว — เริ่มไลฟ์แล้วกดเชื่อมต่อ' : 'ใส่ Euler API key ที่แท็บตั้งค่าก่อน');
-resume();
+setRole(role);
 }
 </script>
 <script>
