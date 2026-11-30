@@ -362,7 +362,7 @@ ol,ul{padding-left:20px;margin:6px 0}
       <button class="ghost grow" id="demo">ลองโหมดทดลอง</button>
       <button class="ghost grow" id="reset" style="color:var(--red)">ล้างข้อมูลไลฟ์นี้</button>
     </div>
-    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 26</div>
+    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 27</div>
     <details id="dbg" class="card" style="margin-top:12px"><summary>ตรวจข้อมูลที่ได้รับ (สำหรับแก้ปัญหา)</summary>
       <button class="soft sm" id="dbgCopy" style="margin-top:10px">คัดลอก</button><pre id="dbgOut"></pre></details>
   </section>
@@ -673,10 +673,10 @@ setInterval(() => {
 function queueList() {
   const list = sortedQueue();
   const cur = S.current && list.find(u => u.id === S.current);
-  // ล็อกคนที่กำลังตอบไว้ เฉพาะกันคน "ลัดคิว/เหมา" มาแซง — ระดับเดียวกันยังเรียงตามใครพิมพ์คำถามก่อน
-  const head = list[0], headJump = head && (tierCfg(remaining(head)[0]).jump || isBuy(remaining(head)[0]));
-  if (cur && head !== cur && headJump && firstAsk(cur) !== null) return [cur, ...list.filter(u => u !== cur)];
-  S.current = (head && firstAsk(head) !== null) ? head.id : null;
+  // คนที่ขึ้น "ตอบคนนี้ก่อน" แล้ว ไม่มีใครแซงได้ (ทั้งลัดคิวและคนที่พิมพ์ก่อน) จนกว่าจะกดตอบ/พัก/เลือกคนอื่นเอง
+  if (cur) return [cur, ...list.filter(u => u !== cur)];
+  const head = list[0];
+  S.current = head ? head.id : null;
   return list;
 }
 function holdUser(uid) {
@@ -991,9 +991,11 @@ if (sb) {
 // ================= 2 จอ (Supabase Realtime) =================
 let role = 'main'; try { role = localStorage.getItem('tarotGift.role') || 'main'; } catch {}
 let room = null, roomState = 'off', snapT = null, lastSnap = null, viewersSeen = 0;
+const DEV = Math.random().toString(36).slice(2, 8);
+let otherMainWarned = 0;
 function snapshot() {
   return {
-    t: Date.now(),
+    t: Date.now(), dev: DEV,
     status: $('#status span').textContent, live: $('#status').classList.contains('live'),
     session: S.session ? (() => { const ss = S.session, u = S.users[ss.uid] || { id: ss.uid, nickname: ss.uid }; const later = S.chat.filter(m => m.uid === u.id && m.t > (ss.pin ? ss.pin.t : ss.start - 60e3)); return { id: u.id, nickname: u.nickname, avatar: u.avatar || '', label: ss.label, color: tierCfg(ss.label).color, remain: ss.end - Date.now(), total: ss.total, pin: ss.pin ? ss.pin.text : '', latest: later.length ? later[later.length - 1].text : '', gifts: giftList(u) }; })() : null,
     queue: queueList().slice(0, 8).map(u => {
@@ -1015,7 +1017,7 @@ async function joinRoom() {
   leaveRoom();
   try { await sb.realtime.setAuth(); } catch {}
   room = sb.channel('room:' + me.id, { config: { private: true, broadcast: { self: false } } });
-  room.on('broadcast', { event: 'snap' }, ({ payload }) => { if (role === 'view') { lastSnap = payload; lastSnap.recv = Date.now(); renderStage(); } });
+  room.on('broadcast', { event: 'snap' }, ({ payload }) => { if (role === 'main' && payload?.dev && payload.dev !== DEV && Date.now() - otherMainWarned > 60000) { otherMainWarned = Date.now(); toast('⚠️ มีอีกเครื่องตั้งเป็น "เบื้องหลัง" อยู่ด้วย — ให้เหลือเครื่องเดียว อีกเครื่องเปลี่ยนเป็นจอหมอดู ไม่งั้นคิวจะสลับไปมา'); } if (role === 'view') { lastSnap = payload; lastSnap.recv = Date.now(); renderStage(); } });
   room.on('broadcast', { event: 'fx' }, ({ payload }) => { if (role === 'view' && payload) window.celebrate?.(payload.image, payload.coins, true); });
   room.on('broadcast', { event: 'hello' }, () => { if (role === 'main') { viewersSeen = Date.now(); updateRoomInfo(); pushSnap(true); } });
   room.on('broadcast', { event: 'act' }, ({ payload }) => { if (role === 'main' && payload) { act(payload.uid, payload.tier, payload.kind); toast('จอหมอดูกดตอบแล้ว'); } });
