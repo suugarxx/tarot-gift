@@ -226,8 +226,12 @@ header{background:linear-gradient(#120b22e6,#120b22b3)!important}
   .now .q{background:#271d44cc;backdrop-filter:blur(6px)}
   .stat b{font-size:30px}.stat small{font-size:14px}
   main{max-width:1500px;padding:28px 32px 120px;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:32px;align-items:start}
-  body:not(.tab-settings) #queue,body:not(.tab-settings) #chat{display:block}
-  body.tab-settings main{grid-template-columns:minmax(0,820px);justify-content:center}
+  /* แท็บคิว = คิว + แชทสดด้านข้าง · แท็บแชท = แชทเต็มจอ · แท็บตั้งค่า = ตั้งค่าอย่างเดียว */
+  body.tab-queue #chat{display:block}
+  body.tab-settings main,body.tab-chat main{grid-template-columns:minmax(0,960px);justify-content:center}
+  body.tab-chat #chat{position:static;max-height:none;overflow:visible}
+  body.tab-chat #chat::before{content:"แชททั้งหมด";font-size:26px}
+  body.tab-chat .msg .t{font-size:19px}
   #chat{position:sticky;top:20px;max-height:calc(100vh - 140px);overflow:auto;background:#1b1433b3;border:1px solid var(--line);border-radius:22px;padding:16px;backdrop-filter:blur(8px)}
   #chat::before{content:"แชทสด";display:block;font-family:Mitr;font-size:20px;margin:0 4px 10px}
   .sec{font-size:18px}
@@ -270,7 +274,7 @@ a{color:var(--lav)}
 ol,ul{padding-left:20px;margin:6px 0}
 </style>
 </head>
-<body>
+<body class="tab-queue">
 <div class="nebula"></div><canvas id="bg" aria-hidden="true"></canvas>
 
 <div id="login"><form id="loginForm" autocomplete="on">
@@ -358,7 +362,7 @@ ol,ul{padding-left:20px;margin:6px 0}
       <button class="ghost grow" id="demo">ลองโหมดทดลอง</button>
       <button class="ghost grow" id="reset" style="color:var(--red)">ล้างข้อมูลไลฟ์นี้</button>
     </div>
-    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 25</div>
+    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 26</div>
     <details id="dbg" class="card" style="margin-top:12px"><summary>ตรวจข้อมูลที่ได้รับ (สำหรับแก้ปัญหา)</summary>
       <button class="soft sm" id="dbgCopy" style="margin-top:10px">คัดลอก</button><pre id="dbgOut"></pre></details>
   </section>
@@ -911,7 +915,7 @@ $('#uname').addEventListener('keydown', e => { if (e.key === 'Enter') connect();
 function tab(name) {
   document.querySelectorAll('.tabbar button,.view').forEach(x => x.classList.remove('on'));
   document.querySelector(`.tabbar button[data-tab=${name}]`).classList.add('on'); $('#' + name).classList.add('on');
-  document.body.classList.toggle('tab-settings', name === 'settings');
+  for (const n of ['queue', 'chat', 'settings']) document.body.classList.toggle('tab-' + n, name === n);
   if (name === 'settings') renderSettings();
   window.scrollTo(0, 0);
 }
