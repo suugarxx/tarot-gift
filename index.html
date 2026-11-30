@@ -277,7 +277,7 @@ ol,ul{padding-left:20px;margin:6px 0}
       <button class="ghost grow" id="demo">ลองโหมดทดลอง</button>
       <button class="ghost grow" id="reset" style="color:var(--red)">ล้างข้อมูลไลฟ์นี้</button>
     </div>
-    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 20</div>
+    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 21</div>
     <details id="dbg" class="card" style="margin-top:12px"><summary>ตรวจข้อมูลที่ได้รับ (สำหรับแก้ปัญหา)</summary>
       <button class="soft sm" id="dbgCopy" style="margin-top:10px">คัดลอก</button><pre id="dbgOut"></pre></details>
   </section>
@@ -355,7 +355,7 @@ function meaningful(text) {
 }
 // คำถามของแต่ละคน: 1 ข้อต่อคน (u.q) — ตอบแล้วจะรอคำถามใหม่ที่พิมพ์หลังจากนั้น (u.qAfter)
 function pinFromGift(u) {           // ส่งของขวัญ: ใช้ข้อความล่าสุดที่พิมพ์ใน 5 นาทีก่อนหน้า (ใหม่กว่าเดิมเสมอ)
-  const from = Math.max(Date.now() - 5 * 60e3, u.qAfter || 0);
+  const from = Math.max(Date.now() - 30 * 60e3, u.qAfter || 0);
   const m = S.chat.filter(c => c.uid === u.id && c.t > from && meaningful(c.text)).pop();
   if (m && (!u.q || m.t >= u.q.t)) u.q = { text: m.text, t: m.t };
   else if (u.q && u.q.t <= (u.qAfter || 0)) u.q = null;
@@ -437,7 +437,7 @@ function onChat(d) {
     const m = S.chat[i];
     if (m.uid !== u.id) continue;
     if (String(m.text).trim() === norm && Date.now() - m.t < 10 * 60e3) {
-      S.chat.splice(i, 1); m.n = (m.n || 1) + 1; m.t = Date.now(); S.chat.push(m);
+      S.chat.splice(i, 1); m.n = (m.n || 1) + 1; m.t0 ||= m.t; m.t = Date.now(); S.chat.push(m);
       save(); soon(); return;
     }
     break;
@@ -585,8 +585,10 @@ setInterval(() => {
 function queueList() {
   const list = sortedQueue();
   const cur = S.current && list.find(u => u.id === S.current);
-  if (cur) return [cur, ...list.filter(u => u !== cur)];
-  S.current = list[0]?.id || null;
+  // ล็อกคนที่กำลังตอบไว้ เฉพาะกันคน "ลัดคิว/เหมา" มาแซง — ระดับเดียวกันยังเรียงตามใครพิมพ์คำถามก่อน
+  const head = list[0], headJump = head && (tierCfg(remaining(head)[0]).jump || isBuy(remaining(head)[0]));
+  if (cur && head !== cur && headJump && firstAsk(cur) !== null) return [cur, ...list.filter(u => u !== cur)];
+  S.current = (head && firstAsk(head) !== null) ? head.id : null;
   return list;
 }
 function holdUser(uid) {
@@ -600,17 +602,32 @@ function unhold(u, auto) {
   if (auto) { toast(`${u.nickname} ส่งคำถามใหม่แล้ว กลับเข้าคิว`); ding(); }
 }
 const heldList = () => Object.values(S.users).filter(u => u.hold && remaining(u).length).sort((a, b) => a.hold - b.hold);
+// เวลาที่คนนี้ "เริ่มถาม" ครั้งแรก (นับจากข้อความแรกที่มีเนื้อหา หลังตอบข้อก่อน ภายใน 60 นาที) — พิมพ์ซ้ำไม่ทำให้เสียคิว
+let askCache = null;
+function firstAsk(u) {
+  if (askCache && u.id in askCache) return askCache[u.id];
+  const from = Math.max(u.qAfter || 0, Date.now() - 60 * 60e3);
+  let best = null;
+  for (const m of S.chat) if (m.uid === u.id) { const t0 = m.t0 || m.t; if (t0 > from && (best === null || t0 < best) && meaningful(m.text)) best = t0; }
+  if (best === null && qOf(u)) best = qOf(u).t;
+  if (askCache) askCache[u.id] = best;
+  return best;
+}
 function sortedQueue() {
-  return Object.values(S.users).filter(u => remaining(u).length && !u.hold).sort((a, b) => {
+  askCache = {};
+  const out = Object.values(S.users).filter(u => remaining(u).length && !u.hold).sort((a, b) => {
     // คนที่ถูกพักแล้วส่งคำถามใหม่มา ได้กลับมาตอบต่อก่อน (ต่อจากคนที่กำลังตอบ)
     const ba = a.backAt || 0, bb = b.backAt || 0;
     if (ba || bb) { if (!ba) return 1; if (!bb) return -1; if (ba !== bb) return ba - bb; }
     const ka = remaining(a)[0], kb = remaining(b)[0];
     const ra = tierCfg(ka).jump ? tierIdx(ka) : 999, rb = tierCfg(kb).jump ? tierIdx(kb) : 999;
     // ระดับเดียวกัน: คนที่พิมพ์คำถามมาก่อนขึ้นก่อน / ยังไม่พิมพ์ไปต่อท้าย (เรียงตามเวลาส่งของขวัญ)
-    const qa = qOf(a) ? qOf(a).t : 1e15 + (a.since[ka] || 0), qb = qOf(b) ? qOf(b).t : 1e15 + (b.since[kb] || 0);
+    const fa = firstAsk(a), fb = firstAsk(b);
+    const qa = fa !== null ? fa : 1e15 + (a.since[ka] || 0), qb = fb !== null ? fb : 1e15 + (b.since[kb] || 0);
     return (ra - rb) || (qa - qb);
   });
+  askCache = null;
+  return out;
 }
 function renderQueue() {
   const list = queueList();
