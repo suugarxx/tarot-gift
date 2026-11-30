@@ -268,7 +268,7 @@ ol,ul{padding-left:20px;margin:6px 0}
       <button class="ghost grow" id="demo">ลองโหมดทดลอง</button>
       <button class="ghost grow" id="reset" style="color:var(--red)">ล้างข้อมูลไลฟ์นี้</button>
     </div>
-    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 16</div>
+    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 17</div>
     <details id="dbg" class="card" style="margin-top:12px"><summary>ตรวจข้อมูลที่ได้รับ (สำหรับแก้ปัญหา)</summary>
       <button class="soft sm" id="dbgCopy" style="margin-top:10px">คัดลอก</button><pre id="dbgOut"></pre></details>
   </section>
@@ -312,7 +312,7 @@ const emptyState = () => ({ users: {}, chat: [], giftsSeen: {}, session: null })
 let S = { config: { username: '', signApiKey: '', tiers: defaultTiers() }, ...emptyState() };
 try { const d = JSON.parse(localStorage.getItem(LS)); if (d) S = { ...S, ...d, config: { ...S.config, ...d.config } }; } catch {}
 S.config.tiers = migrateTiers(S.config.tiers);
-for (const u of Object.values(S.users)) { u.textCredits ||= {}; u.rejected ||= {}; u.since ||= {}; u.used ||= {}; u.credits ||= {}; u.gifts ||= {}; u.history ||= []; }
+for (const u of Object.values(S.users)) { if (!u.q && u.pin) { const ps = Object.values(u.pin).filter(Boolean).sort((a, b) => b.t - a.t); u.q = ps[0] || null; } u.textCredits ||= {}; u.rejected ||= {}; u.since ||= {}; u.used ||= {}; u.credits ||= {}; u.gifts ||= {}; u.history ||= []; }
 let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(LS, JSON.stringify({ ...S, chat: S.chat.slice(-800) })); } catch {} }, 400); };
 
 const img = i => i?.url?.[0] || i?.urlList?.[0] || '';
@@ -342,21 +342,20 @@ function meaningful(text) {
   t = t.replace(/[\p{Extended_Pictographic}\p{P}\p{S}\s\u200d\ufe0f]/gu, '');
   return t.length >= 3;
 }
-function startPin(u, k) {           // เริ่มสิทธิ์ใหม่: หาคำถามที่เพิ่งพิมพ์ใน 5 นาทีก่อนหน้า
-  u.pin ||= {}; u.pinAfter ||= {};
-  const from = Math.max(Date.now() - 5 * 60e3, u.pinAfter[k] || 0);
+// คำถามของแต่ละคน: 1 ข้อต่อคน (u.q) — ตอบแล้วจะรอคำถามใหม่ที่พิมพ์หลังจากนั้น (u.qAfter)
+function pinFromGift(u) {           // ส่งของขวัญ: ใช้ข้อความล่าสุดที่พิมพ์ใน 5 นาทีก่อนหน้า (ใหม่กว่าเดิมเสมอ)
+  const from = Math.max(Date.now() - 5 * 60e3, u.qAfter || 0);
   const m = S.chat.filter(c => c.uid === u.id && c.t > from && meaningful(c.text)).pop();
-  u.pin[k] = m ? { text: m.text, t: m.t } : null;
+  if (m && (!u.q || m.t >= u.q.t)) u.q = { text: m.text, t: m.t };
+  else if (u.q && u.q.t <= (u.qAfter || 0)) u.q = null;
 }
-function nextPin(u, k) {            // ตอบไปแล้วแต่ยังเหลือสิทธิ์: รอคำถามข้อถัดไป
-  u.pin ||= {}; u.pinAfter ||= {};
-  u.pinAfter[k] = Date.now(); u.pin[k] = null;
-}
+function nextPin(u) { u.qAfter = Date.now(); u.q = null; }
+const qOf = u => (u && u.q && u.q.t > (u.qAfter || 0)) ? u.q : null;
 function bump(u, k, n) {
-  const fresh = left(u, k) <= 0;
-  if (fresh) u.since[k] = Date.now();
+  if (left(u, k) <= 0) u.since[k] = Date.now();
+  u.lastGiftAt = Date.now();
   u.credits[k] = (u.credits[k] || 0) + n;
-  if (fresh) startPin(u, k);
+  pinFromGift(u);
 }
 function recomputeCredits() {
   for (const u of Object.values(S.users)) {
@@ -434,8 +433,7 @@ function onChat(d) {
   }
   S.chat.push({ t: Date.now(), uid: u.id, text });
   if (S.chat.length > 1500) S.chat.splice(0, S.chat.length - 1500);
-  u.pin ||= {};
-  if (meaningful(text)) for (const k of Object.keys(u.credits)) if (left(u, k) > 0 && !u.pin[k]) u.pin[k] = { text, t: Date.now() };
+  if (meaningful(text) && remaining(u).length && !qOf(u)) u.q = { text, t: Date.now() };
   const t = textTier(text);
   if (t && left(u, t.label) <= 0) {           // นับ 1 สิทธิ์ต่อคน จนกว่าจะตอบ/ปฏิเสธ (กันพิมพ์รัว)
     u.textCredits[t.label] = (u.textCredits[t.label] || 0) + 1;
@@ -542,7 +540,7 @@ function startBuy(uid, k) {
   const u = S.users[uid]; if (!u || left(u, k) <= 0) return;
   const n = left(u, k), mins = n * (+tierCfg(k).minutes || 0);
   u.used[k] = (u.used[k] || 0) + n;
-  S.session = { uid, label: k, start: Date.now(), end: Date.now() + mins * 60e3, total: mins * 60e3, pin: (u.pin || {})[k] || null, warned: false };
+  S.session = { uid, label: k, start: Date.now(), end: Date.now() + mins * 60e3, total: mins * 60e3, pin: qOf(u), warned: false };
   toast(`เริ่มเหมาไลฟ์ ${u.nickname} ${mins} นาที`); save(); renderAll();
 }
 function adjBuy(min) { if (!S.session) return; S.session.end += min * 60e3; S.session.total = Math.max(60e3, S.session.total + min * 60e3); S.session.warned = S.session.end <= Date.now(); save(); renderAll(); }
@@ -575,7 +573,9 @@ function queueList() {
   return Object.values(S.users).filter(u => remaining(u).length).sort((a, b) => {
     const ka = remaining(a)[0], kb = remaining(b)[0];
     const ra = tierCfg(ka).jump ? tierIdx(ka) : 999, rb = tierCfg(kb).jump ? tierIdx(kb) : 999;
-    return (ra - rb) || ((a.since[ka] || 0) - (b.since[kb] || 0));
+    // ระดับเดียวกัน: คนที่พิมพ์คำถามมาก่อนขึ้นก่อน / ยังไม่พิมพ์ไปต่อท้าย (เรียงตามเวลาส่งของขวัญ)
+    const qa = qOf(a) ? qOf(a).t : 1e15 + (a.since[ka] || 0), qb = qOf(b) ? qOf(b).t : 1e15 + (b.since[kb] || 0);
+    return (ra - rb) || (qa - qb);
   });
 }
 function renderQueue() {
@@ -589,8 +589,8 @@ function renderQueue() {
   if (!list.length) { $('#queue').innerHTML = `<div class="empty"><div class="moon">☾</div><h3 style="margin:0 0 4px;font-weight:500;color:var(--ink)">ยังไม่มีใครรอคิว</h3>พอมีคนส่งของขวัญหรือพิมพ์ 💚<br>จะขึ้นที่นี่พร้อมคำถามของเขา</div>`; return; }
   $('#queue').innerHTML = sc + `<div class="sec"${sc ? ' style="margin-top:18px"' : ''}>${sc ? 'คิวต่อจากเหมาไลฟ์' : 'ตอบคนนี้ก่อน'}</div>` + list.map((u, i) => {
     const r = remaining(u), top = r[0], t = tierCfg(top);
-    const pin = (u.pin || {})[top];
-    const later = S.chat.filter(m => m.uid === u.id && m.t > (pin ? pin.t : (u.since[top] || 0)));
+    const pin = qOf(u);
+    const later = S.chat.filter(m => m.uid === u.id && m.t > (pin ? pin.t : Math.max(u.qAfter || 0, (u.since[top] || 0) - 5 * 60e3)));
     const latest = later[later.length - 1];
     return (i === 1 ? `<div class="sec" style="margin-top:18px">คิวถัดไป</div>` : '') + `<article class="qcard ${i ? '' : 'top'}">
       <span class="pos">#${i + 1} · รอ ${ago(u.since[top] || Date.now())}</span>
@@ -628,7 +628,7 @@ function openUser(uid) {
    ${giftStrip(giftList(u), true)}
    ${ks.length ? `<h3 style="font-size:16px;font-weight:500;margin:18px 0 4px">สิทธิ์</h3>` + ks.map(k => `<div class="row hist"><span class="grow">${esc(k)} · ได้ ${u.credits[k]} · ใช้ ${u.used[k] || 0}${u.rejected[k] ? ' · ไม่พบสลิป ' + u.rejected[k] : ''} · <b>เหลือ ${left(u, k)}</b></span><button class="ghost sm" data-undo="${esc(uid)}" data-tier="${esc(k)}" aria-label="ย้อน">↶</button><button class="sm" data-use="${esc(uid)}" data-tier="${esc(k)}">ใช้ 1</button></div>`).join('') : ''}
    <h3 style="font-size:16px;font-weight:500;margin:18px 0 4px">ของขวัญที่ส่ง</h3>${u.history.length ? u.history.slice().reverse().map(h => `<div class="hist"><span class="grow">${esc(h.gift)} ×${h.count}${h.coins ? ' · ' + h.coins + ' เหรียญ' : ''}</span><small>${ago(h.t)}ที่แล้ว</small></div>`).join('') : '<div class="mut">ยังไม่เคยส่ง</div>'}
-   <h3 style="font-size:16px;font-weight:500;margin:18px 0 4px">ข้อความ</h3>${remaining(u).length ? '<small>แตะ "ปักเป็นคำถาม" เพื่อเลือกข้อความที่เป็นคำถามจริง</small>' : ''}${cm.map(m => { const isPin = Object.values(u.pin || {}).some(p => p && p.t === m.t); return `<div class="hist" style="align-items:center"><span class="grow">${isPin ? '📌 ' : ''}${esc(m.text)}${times(m)} <small>${ago(m.t)}</small></span>${remaining(u).length && !isPin ? `<button class="ghost sm" data-pin="${esc(uid)}" data-t="${m.t}">ปักเป็นคำถาม</button>` : ''}</div>`; }).join('') || '<div class="mut">-</div>'}`;
+   <h3 style="font-size:16px;font-weight:500;margin:18px 0 4px">ข้อความ</h3>${remaining(u).length ? '<small>แตะ "ปักเป็นคำถาม" เพื่อเลือกข้อความที่เป็นคำถามจริง</small>' : ''}${cm.map(m => { const isPin = qOf(u)?.t === m.t; return `<div class="hist" style="align-items:center"><span class="grow">${isPin ? '📌 ' : ''}${esc(m.text)}${times(m)} <small>${ago(m.t)}</small></span>${remaining(u).length && !isPin ? `<button class="ghost sm" data-pin="${esc(uid)}" data-t="${m.t}">ปักเป็นคำถาม</button>` : ''}</div>`; }).join('') || '<div class="mut">-</div>'}`;
   $('#sheet').classList.add('on');
 }
 const closeSheet = () => { $('#sheet').classList.remove('on'); openUid = null; };
@@ -636,7 +636,7 @@ function act(uid, k, kind) {
   const u = S.users[uid]; if (!u) return;
   if (kind === 'undo') { if ((u.used[k] || 0) > 0) u.used[k]--; else if ((u.rejected[k] || 0) > 0) u.rejected[k]--; }
   else if (left(u, k) > 0) { const f = kind === 'reject' ? 'rejected' : 'used'; u[f][k] = (u[f][k] || 0) + 1; }
-  if (left(u, k) > 0 && kind !== 'undo') { u.since[k] = Date.now(); nextPin(u, k); }
+  if (kind !== 'undo') { nextPin(u); if (left(u, k) > 0) u.since[k] = Date.now(); }
   save(); renderAll();
 }
 document.addEventListener('click', e => {
@@ -645,7 +645,7 @@ document.addEventListener('click', e => {
   if (d.startbuy) { if (S.session && !S.session.warned) { toast('มีคนเหมาไลฟ์อยู่ — กดจบเหมาก่อน'); return; } startBuy(d.startbuy, d.tier); return; }
   if (d.adj) return adjBuy(+d.adj);
   if ('endbuy' in d) return endBuy();
-  if (d.pin) { const u = S.users[d.pin], k = u && remaining(u)[0], m = S.chat.find(c => c.uid === d.pin && c.t === +d.t); if (u && k && m) { u.pin ||= {}; u.pin[k] = { text: m.text, t: m.t }; save(); renderAll(); toast('ปักเป็นคำถามแล้ว'); } }
+  if (d.pin) { const u = S.users[d.pin], m = S.chat.find(c => c.uid === d.pin && c.t === +d.t); if (u && m) { u.q = { text: m.text, t: m.t }; if ((u.qAfter || 0) >= m.t) u.qAfter = m.t - 1; save(); renderAll(); toast('ปักเป็นคำถามแล้ว'); } }
   else if (d.use) act(d.use, d.tier, 'use');
   else if (d.reject) act(d.reject, d.tier, 'reject');
   else if (d.undo) act(d.undo, d.tier, 'undo');
@@ -782,8 +782,8 @@ function snapshot() {
     status: $('#status span').textContent, live: $('#status').classList.contains('live'),
     session: S.session ? (() => { const ss = S.session, u = S.users[ss.uid] || { id: ss.uid, nickname: ss.uid }; const later = S.chat.filter(m => m.uid === u.id && m.t > (ss.pin ? ss.pin.t : ss.start - 60e3)); return { id: u.id, nickname: u.nickname, avatar: u.avatar || '', label: ss.label, color: tierCfg(ss.label).color, remain: ss.end - Date.now(), total: ss.total, pin: ss.pin ? ss.pin.text : '', latest: later.length ? later[later.length - 1].text : '', gifts: giftList(u) }; })() : null,
     queue: queueList().slice(0, 8).map(u => {
-      const r = remaining(u), top = r[0], pin = (u.pin || {})[top];
-      const later = S.chat.filter(m => m.uid === u.id && m.t > (pin ? pin.t : (u.since[top] || 0)));
+      const r = remaining(u), top = r[0], pin = qOf(u);
+      const later = S.chat.filter(m => m.uid === u.id && m.t > (pin ? pin.t : Math.max(u.qAfter || 0, (u.since[top] || 0) - 5 * 60e3)));
       return { id: u.id, nickname: u.nickname, avatar: u.avatar || '', top, since: u.since[top] || 0,
         chips: r.map(k => ({ k, n: left(u, k), c: tierCfg(k).color, text: tierCfg(k).kind === 'text', buy: isBuy(k) })), gifts: giftList(u),
         pin: pin ? pin.text : '', latest: later.length ? later[later.length - 1].text : '' };
