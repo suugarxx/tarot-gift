@@ -231,6 +231,7 @@ ol,ul{padding-left:20px;margin:6px 0}
         <button class="soft sm" id="addGiftTier">+ แพ็กเกจของขวัญ</button>
         <button class="soft sm" id="addTextTier">+ แพ็กเกจพิมพ์คำ (เช่น 💚)</button>
       </div>
+      <label class="check"><input type="checkbox" id="countOthers"> นับของขวัญที่ไม่อยู่ในแพ็กเกจเป็นคิว "อื่นๆ" ด้วย</label>
       <div id="seen" style="margin-top:12px"></div>
     </div>
 
@@ -259,7 +260,7 @@ ol,ul{padding-left:20px;margin:6px 0}
       <button class="ghost grow" id="demo">ลองโหมดทดลอง</button>
       <button class="ghost grow" id="reset" style="color:var(--red)">ล้างข้อมูลไลฟ์นี้</button>
     </div>
-    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 12</div>
+    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 13</div>
     <details id="dbg" class="card" style="margin-top:12px"><summary>ตรวจข้อมูลที่ได้รับ (สำหรับแก้ปัญหา)</summary>
       <button class="soft sm" id="dbgCopy" style="margin-top:10px">คัดลอก</button><pre id="dbgOut"></pre></details>
   </section>
@@ -323,6 +324,8 @@ const tierIdx = label => { const i = tiers().findIndex(t => t.label === label); 
 const tierCfg = label => tiers().find(t => t.label === label) || { label, color: '#8c7fb3', kind: 'gift' };
 const giftTier = g => tiers().find(t => t.kind === 'gift' && t.match && t.match.toLowerCase() === String(g).toLowerCase());
 const textTier = txt => tiers().find(t => t.kind === 'text' && t.match && txt.includes(t.match));
+// ของขวัญที่ไม่ได้อยู่ในแพ็กเกจ: ไม่นับเป็นคิว เว้นแต่เปิดตัวเลือก
+const creditKey = g => { const t = giftTier(g); return t ? t.label : (S.config.countOthers ? 'อื่นๆ' : null); };
 const left = (u, k) => (u.credits[k] || 0) - (u.used[k] || 0) - (u.rejected[k] || 0);
 // ---- ปักหมุดคำถาม: ข้อความที่พิมพ์หลังจากนั้นจะไม่มาแทนที่ ----
 function meaningful(text) {
@@ -350,7 +353,7 @@ function bump(u, k, n) {
 function recomputeCredits() {
   for (const u of Object.values(S.users)) {
     u.credits = {};
-    for (const [g, n] of Object.entries(u.gifts)) { const t = giftTier(g); const k = t ? t.label : 'อื่นๆ'; u.credits[k] = (u.credits[k] || 0) + n; }
+    for (const [g, n] of Object.entries(u.gifts)) { const k = creditKey(g); if (!k) continue; u.credits[k] = (u.credits[k] || 0) + n; }
     for (const [k, n] of Object.entries(u.textCredits || {})) u.credits[k] = (u.credits[k] || 0) + n;
   }
 }
@@ -361,12 +364,12 @@ function addGift(raw, name, coins, count, image) {
   const u = getUser(raw);
   u.coins += coins * count;
   u.gifts[name] = (u.gifts[name] || 0) + count;
-  const t = giftTier(name), k = t ? t.label : 'อื่นๆ';
-  bump(u, k, count);
+  const k = creditKey(name);
+  if (k) bump(u, k, count);
   u.history.push({ t: Date.now(), gift: name, count, coins: coins * count });
   if (u.history.length > 60) u.history.shift();
   S.giftsSeen[name] = { coins, image: image || S.giftsSeen[name]?.image || '' };
-  toast(`${u.nickname} ส่ง ${name} ×${count} → ${k}`); ding(); save(); soon();
+  toast(`${u.nickname} ส่ง ${name} ×${count}` + (k ? ` → ${k}` : ' (ไม่นับเป็นคิว)')); if (k) ding(); save(); soon();
 }
 // หา URL รูปของขวัญจากข้อมูล TikTok (ลองหลายช่อง + สร้างจาก uri ถ้าไม่มี url)
 function imgOf(v) {
@@ -599,8 +602,9 @@ function renderSettings() {
   $('#signKey').value = S.config.signApiKey || '';
   $('#giftNames').innerHTML = Object.keys(S.giftsSeen).map(g => `<option value="${esc(g)}">`).join('');
   renderTiers();
+  $('#countOthers').checked = !!S.config.countOthers;
   const seen = Object.entries(S.giftsSeen);
-  $('#seen').innerHTML = seen.length ? '<small>ของขวัญที่ได้รับแล้ว (ชื่อต้องพิมพ์ให้ตรง):</small><div class="chips" style="margin-top:6px">' + seen.map(([g, v]) => `<span class="chip used">${esc(g)} · ${v.coins} เหรียญ</span>`).join('') + '</div>' : '<small>ไม่แน่ใจชื่อของขวัญ? ไลฟ์ไปก่อน พอมีคนส่ง ชื่อจะขึ้นตรงนี้และในช่องให้เลือก</small>';
+  $('#seen').innerHTML = seen.length ? '<small>ของขวัญที่ได้รับแล้ว — ใส่ชื่อในแพ็กเกจด้านบนถ้าอยากให้นับเป็นคิว (ชื่อต้องตรง):</small><div class="chips" style="margin-top:6px">' + seen.map(([g, v]) => { const t = giftTier(g); return `<span class="chip ${t ? '' : 'used'}" style="${t ? 'background:' + esc(t.color) : ''}">${esc(g)} · ${v.coins} เหรียญ${t ? ' → ' + esc(t.label) : ' · ไม่นับ'}</span>`; }).join('') + '</div>' : '<small>ไม่แน่ใจชื่อของขวัญ? ไลฟ์ไปก่อน พอมีคนส่ง ชื่อจะขึ้นตรงนี้และในช่องให้เลือก</small>';
 }
 function readTiers() {
   const t = S.config.tiers.map(x => ({ ...x }));
@@ -609,7 +613,7 @@ function readTiers() {
 }
 $('#addGiftTier').onclick = () => { S.config.tiers = readTiers(); S.config.tiers.push({ kind: 'gift', match: '', label: 'แพ็กเกจใหม่', color: '#ff7eb6' }); renderTiers(); };
 $('#addTextTier').onclick = () => { S.config.tiers = readTiers(); S.config.tiers.push({ kind: 'text', match: '💚', label: 'โอน LINE', color: '#5fe3a7' }); renderTiers(); };
-$('#saveCfg').onclick = () => { S.config.tiers = readTiers(); S.config.signApiKey = $('#signKey').value.trim(); recomputeCredits(); save(); renderSettings(); renderAll(); if (sb && me) cloudSave(); else toast('บันทึกแล้ว'); };
+$('#saveCfg').onclick = () => { S.config.tiers = readTiers(); S.config.signApiKey = $('#signKey').value.trim(); S.config.countOthers = $('#countOthers').checked; recomputeCredits(); save(); renderSettings(); renderAll(); if (sb && me) cloudSave(); else toast('บันทึกแล้ว'); };
 $('#demo').onclick = demo;
 $('#discBtn').onclick = () => { stopAll(); clearLive(); setStatus('idle', 'หยุดเชื่อมต่อแล้ว'); };
 let armed = false;
@@ -658,13 +662,14 @@ async function cloudLoad() {
   if (!data) return;
   if (data.euler_key) S.config.signApiKey = data.euler_key;
   if (Array.isArray(data.tiers) && data.tiers.length) S.config.tiers = migrateTiers(data.tiers);
+  if (typeof data.count_others === 'boolean') S.config.countOthers = data.count_others;
   if (data.username) { S.config.username = data.username; if (!ws) $('#uname').value = data.username; }
   recomputeCredits(); save(); renderSettings(); renderAll();
   if (S.config.signApiKey && !ws && !demoT) setStatus('idle', 'พร้อมแล้ว — เริ่มไลฟ์แล้วกดเชื่อมต่อ');
   resume();
 }
 async function cloudSave() {
-  const { error } = await sb.from('tarot_settings').upsert({ user_id: me.id, euler_key: S.config.signApiKey || null, tiers: S.config.tiers, username: S.config.username || null, updated_at: new Date().toISOString() });
+  const { error } = await sb.from('tarot_settings').upsert({ user_id: me.id, euler_key: S.config.signApiKey || null, tiers: S.config.tiers, count_others: !!S.config.countOthers, username: S.config.username || null, updated_at: new Date().toISOString() });
   toast(error ? 'บันทึกขึ้นคลาวด์ไม่ได้: ' + error.message : 'บันทึกขึ้นคลาวด์แล้ว');
 }
 function setMe(user) {
