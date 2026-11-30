@@ -81,6 +81,14 @@ main{padding:14px 14px calc(96px + var(--safe-b));max-width:720px;margin:0 auto}
 .qcard.top .bubble{font-size:17px;background:#ffffff14}
 
 .bubble small{font-size:12px;margin-left:4px}
+.gifts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.gift{display:inline-flex;align-items:center;gap:6px;background:#ffffff10;border-radius:12px;padding:4px 10px 4px 4px;font-size:13px}
+.gift img,.gift .gem{width:28px;height:28px;object-fit:contain;display:grid;place-items:center;font-size:18px;flex:none}
+.gift b{font-weight:500}
+.gifts.big .gift{font-size:15px;padding:6px 12px 6px 6px}
+.gifts.big .gift img,.gifts.big .gift .gem{width:40px;height:40px;font-size:26px}
+#stage .gifts.big .gift img,#stage .gifts.big .gift .gem{width:52px;height:52px}
+#stage .gifts.big .gift{font-size:18px}
 .qlabel{font-size:11px;font-family:Mitr;color:var(--pink);letter-spacing:.02em;margin-bottom:2px}
 .bubble .later{margin-top:8px;padding-top:8px;border-top:1px dashed #ffffff1f;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
@@ -251,7 +259,7 @@ ol,ul{padding-left:20px;margin:6px 0}
       <button class="ghost grow" id="demo">ลองโหมดทดลอง</button>
       <button class="ghost grow" id="reset" style="color:var(--red)">ล้างข้อมูลไลฟ์นี้</button>
     </div>
-    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 10</div>
+    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 11</div>
     <details id="dbg" class="card" style="margin-top:12px"><summary>ตรวจข้อมูลที่ได้รับ (สำหรับแก้ปัญหา)</summary>
       <button class="soft sm" id="dbgCopy" style="margin-top:10px">คัดลอก</button><pre id="dbgOut"></pre></details>
   </section>
@@ -357,21 +365,22 @@ function addGift(raw, name, coins, count, image) {
   bump(u, k, count);
   u.history.push({ t: Date.now(), gift: name, count, coins: coins * count });
   if (u.history.length > 60) u.history.shift();
-  S.giftsSeen[name] = { coins };
+  S.giftsSeen[name] = { coins, image: image || S.giftsSeen[name]?.image || '' };
   toast(`${u.nickname} ส่ง ${name} ×${count} → ${k}`); ding(); save(); soon();
 }
 function onGift(d) {
   const g = d.giftDetails || d.gift || {};
   const name = g.giftName || g.name || d.giftName || ('Gift#' + d.giftId);
   const coins = g.diamondCount ?? d.diamondCount ?? 0;
+  const image = img(g.giftImage) || img(g.icon) || img(g.image) || img(d.giftImage) || d.giftPictureUrl || '';
   const combo = g.combo === true || g.giftType === 1 || g.type === 1;
   const rep = d.repeatCount || d.comboCount || 1;
   const user = d.user || {};
-  if (!combo) return addGift(user, name, coins, rep, '');
+  if (!combo) return addGift(user, name, coins, rep, image);
   const key = normUser(user).id + '|' + d.giftId + '|' + (d.groupId || '');
   const last = streaks.get(key) || 0;
   streaks.set(key, rep);
-  addGift(user, name, coins, rep >= last ? rep - last : rep, '');
+  addGift(user, name, coins, rep >= last ? rep - last : rep, image);
   if (d.repeatEnd) streaks.delete(key);
 }
 function onChat(d) {
@@ -470,6 +479,15 @@ function chips(u) {
   return r.map(k => { const t = tierCfg(k); return `<span class="chip" style="background:${esc(t.color)}">${esc(k)} ×${left(u, k)}</span>` + (t.kind === 'text' ? `<span class="chip warn">เช็กสลิปก่อน</span>` : ''); }).join('');
 }
 const hasAny = u => u.coins || Object.keys(u.credits || {}).length;
+function giftList(u) {
+  const g = Object.entries(u.gifts || {}).map(([name, n]) => ({ name, n, image: S.giftsSeen[name]?.image || '', coins: S.giftsSeen[name]?.coins || 0 }));
+  for (const [k, n] of Object.entries(u.textCredits || {})) { const t = tierCfg(k); g.push({ name: t.match || k, n, image: '', emoji: t.match || '💬' }); }
+  return g.sort((a, b) => b.coins * b.n - a.coins * a.n);
+}
+function giftStrip(list, big) {
+  if (!list.length) return '';
+  return `<div class="gifts${big ? ' big' : ''}">` + list.map(x => `<span class="gift" title="${esc(x.name)}">${x.image ? `<img src="${esc(x.image)}" alt="" referrerpolicy="no-referrer">` : `<span class="gem">${esc(x.emoji || '🎁')}</span>`}<span><b>${esc(x.name)}</b> ×${x.n}</span></span>`).join('') + '</div>';
+}
 function queueList() {
   return Object.values(S.users).filter(u => remaining(u).length).sort((a, b) => {
     const ka = remaining(a)[0], kb = remaining(b)[0];
@@ -492,6 +510,7 @@ function renderQueue() {
       <span class="pos">#${i + 1} · รอ ${ago(u.since[top] || Date.now())}</span>
       <div class="who" data-open="${esc(u.id)}">${avatar(u, t.color)}<div class="grow"><div class="nick">${esc(u.nickname)}</div><div class="uid">@${esc(u.id)}${u.coins ? ' · ส่งรวม ' + u.coins + ' เหรียญ' : ''}</div></div></div>
       <div class="chips">${chips(u)}</div>
+      ${giftStrip(giftList(u), !i)}
       <div class="bubble">${pin ? `<div class="qlabel">คำถาม</div><div>${esc(pin.text)}<small class="mut">${ago(pin.t)}</small></div>` : '<small class="mut">ยังไม่ได้พิมพ์คำถาม — ข้อความแรกที่พิมพ์จะถูกปักเป็นคำถาม</small>'}
         ${latest && (!pin || latest.t !== pin.t) ? `<div class="later" data-open="${esc(u.id)}">ล่าสุด: ${esc(latest.text)}${later.length > 1 ? ` <span class="mut">(+${later.length - 1})</span>` : ''}</div>` : ''}</div>
       <div class="actions">
@@ -520,6 +539,7 @@ function openUser(uid) {
   const ks = Object.keys(u.credits).sort((a, b) => tierIdx(a) - tierIdx(b));
   $('#sheetIn').innerHTML = `<div class="who">${avatar(u)}<div class="grow"><div class="nick">${esc(u.nickname)}</div><div class="uid">@${esc(u.id)}${u.coins ? ' · ส่งรวม ' + u.coins + ' เหรียญ' : ''}</div></div><button class="ghost sm" data-close>ปิด</button></div>
    <div class="chips">${chips(u)}</div>
+   ${giftStrip(giftList(u), true)}
    ${ks.length ? `<h3 style="font-size:16px;font-weight:500;margin:18px 0 4px">สิทธิ์</h3>` + ks.map(k => `<div class="row hist"><span class="grow">${esc(k)} · ได้ ${u.credits[k]} · ใช้ ${u.used[k] || 0}${u.rejected[k] ? ' · ไม่พบสลิป ' + u.rejected[k] : ''} · <b>เหลือ ${left(u, k)}</b></span><button class="ghost sm" data-undo="${esc(uid)}" data-tier="${esc(k)}" aria-label="ย้อน">↶</button><button class="sm" data-use="${esc(uid)}" data-tier="${esc(k)}">ใช้ 1</button></div>`).join('') : ''}
    <h3 style="font-size:16px;font-weight:500;margin:18px 0 4px">ของขวัญที่ส่ง</h3>${u.history.length ? u.history.slice().reverse().map(h => `<div class="hist"><span class="grow">${esc(h.gift)} ×${h.count}${h.coins ? ' · ' + h.coins + ' เหรียญ' : ''}</span><small>${ago(h.t)}ที่แล้ว</small></div>`).join('') : '<div class="mut">ยังไม่เคยส่ง</div>'}
    <h3 style="font-size:16px;font-weight:500;margin:18px 0 4px">ข้อความ</h3>${remaining(u).length ? '<small>แตะ "ปักเป็นคำถาม" เพื่อเลือกข้อความที่เป็นคำถามจริง</small>' : ''}${cm.map(m => { const isPin = Object.values(u.pin || {}).some(p => p && p.t === m.t); return `<div class="hist" style="align-items:center"><span class="grow">${isPin ? '📌 ' : ''}${esc(m.text)} <small>${ago(m.t)}</small></span>${remaining(u).length && !isPin ? `<button class="ghost sm" data-pin="${esc(uid)}" data-t="${m.t}">ปักเป็นคำถาม</button>` : ''}</div>`; }).join('') || '<div class="mut">-</div>'}`;
@@ -672,7 +692,7 @@ function snapshot() {
       const r = remaining(u), top = r[0], pin = (u.pin || {})[top];
       const later = S.chat.filter(m => m.uid === u.id && m.t > (pin ? pin.t : (u.since[top] || 0)));
       return { id: u.id, nickname: u.nickname, avatar: u.avatar || '', top, since: u.since[top] || 0,
-        chips: r.map(k => ({ k, n: left(u, k), c: tierCfg(k).color, text: tierCfg(k).kind === 'text' })),
+        chips: r.map(k => ({ k, n: left(u, k), c: tierCfg(k).color, text: tierCfg(k).kind === 'text' })), gifts: giftList(u),
         pin: pin ? pin.text : '', latest: later.length ? later[later.length - 1].text : '' };
     }),
   };
@@ -726,6 +746,7 @@ function renderStage() {
   $('#stNow').innerHTML = `<div class="lbl">ตอบคนนี้</div>
     <div class="who">${avatar(u, c0.c)}<div class="grow"><div class="nick">${esc(u.nickname)}</div></div></div>
     <div class="chips">${u.chips.map(c => `<span class="chip" style="background:${esc(c.c)}">${esc(c.k)} ×${c.n}</span>${c.text ? '<span class="chip warn">เช็กสลิปก่อน</span>' : ''}`).join('')}</div>
+    ${giftStrip(u.gifts || [], true)}
     <div class="q">${u.pin ? esc(u.pin) : '<span class="mut">ยังไม่ได้พิมพ์คำถาม</span>'}</div>
     ${u.latest && u.latest !== u.pin ? `<div class="later">ล่าสุด: ${esc(u.latest)}</div>` : ''}
     <button class="stdone" data-stuse="${esc(u.id)}" data-tier="${esc(u.top)}" style="background:${esc(c0.c || 'var(--lav)')}">ตอบแล้ว</button>`;
