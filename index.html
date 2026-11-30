@@ -87,6 +87,15 @@ main{padding:14px 14px calc(96px + var(--safe-b));max-width:720px;margin:0 auto}
 @keyframes blink{50%{opacity:.35}}
 .cdbar{height:6px;border-radius:9px;background:#ffffff14;margin-top:10px;overflow:hidden}.cdbar i{display:block;height:100%;background:#ff9f43;border-radius:9px}
 #stage .cd{font-size:clamp(56px,18vw,110px);text-align:center;margin:10px 0}
+.giftpick{display:grid;gap:8px;margin-top:10px}
+.gp{display:flex;align-items:center;gap:10px;background:#ffffff0a;color:var(--ink);border:1px solid var(--line);border-left:4px solid var(--c,transparent);border-radius:14px;padding:8px 12px;font-family:'Noto Sans Thai';font-weight:400;text-align:left}
+.gp.on{border-color:var(--pink);background:#ff7eb614}
+.gp img,.gp .gem{width:40px;height:40px;object-fit:contain;font-size:26px;display:grid;place-items:center;flex:none}
+.gp b{font-family:Mitr;font-weight:500}
+.gp small{color:var(--mut);font-size:12px}
+.gp .dot{width:14px;height:14px;border-radius:50%;flex:none}
+.gpt{font-size:12px;font-weight:700;border-radius:99px;padding:3px 10px;background:var(--c);color:#1b1033;white-space:nowrap;max-width:45%;overflow:hidden;text-overflow:ellipsis}
+.gpt.off{background:#ffffff14;color:var(--mut)}
 .rep{display:inline-block;font-size:11px;font-weight:700;background:#ffffff1a;color:var(--mut);border-radius:99px;padding:0 7px;margin-left:4px;vertical-align:2px}
 .gifts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .gift{display:inline-flex;align-items:center;gap:6px;background:#ffffff10;border-radius:12px;padding:4px 10px 4px 4px;font-size:13px}
@@ -268,7 +277,7 @@ ol,ul{padding-left:20px;margin:6px 0}
       <button class="ghost grow" id="demo">ลองโหมดทดลอง</button>
       <button class="ghost grow" id="reset" style="color:var(--red)">ล้างข้อมูลไลฟ์นี้</button>
     </div>
-    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 17</div>
+    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 18</div>
     <details id="dbg" class="card" style="margin-top:12px"><summary>ตรวจข้อมูลที่ได้รับ (สำหรับแก้ปัญหา)</summary>
       <button class="soft sm" id="dbgCopy" style="margin-top:10px">คัดลอก</button><pre id="dbgOut"></pre></details>
   </section>
@@ -330,7 +339,9 @@ function getUser(raw) {
 const tiers = () => S.config.tiers;
 const tierIdx = label => { const i = tiers().findIndex(t => t.label === label); return i < 0 ? 99 : i; };
 const tierCfg = label => tiers().find(t => t.label === label) || { label, color: '#8c7fb3', kind: 'gift' };
-const giftTier = g => tiers().find(t => t.kind === 'gift' && t.match && t.match.toLowerCase() === String(g).toLowerCase());
+// แพ็กเกจ 1 อันผูกได้หลายของขวัญ (คั่นด้วย ,)
+const names = m => String(m || '').split(',').map(x => x.trim()).filter(Boolean);
+const giftTier = g => tiers().find(t => t.kind === 'gift' && names(t.match).some(x => x.toLowerCase() === String(g).toLowerCase()));
 const textTier = txt => tiers().find(t => t.kind === 'text' && t.match && txt.includes(t.match));
 // ของขวัญที่ไม่ได้อยู่ในแพ็กเกจ: ไม่นับเป็นคิว เว้นแต่เปิดตัวเลือก
 const creditKey = g => { const t = giftTier(g); return t ? t.label : (S.config.countOthers ? 'อื่นๆ' : null); };
@@ -663,7 +674,7 @@ function renderTiers() {
     <div class="rank">${i + 1}</div>
     <div class="fields">
       <input value="${esc(t.label)}" data-i="${i}" data-k="label" placeholder="ชื่อแพ็กเกจ" aria-label="ชื่อแพ็กเกจ">
-      <input value="${esc(t.match)}" data-i="${i}" data-k="match" ${t.kind === 'gift' ? 'list="giftNames" placeholder="ชื่อของขวัญ เช่น Rose"' : 'placeholder="คำที่พิมพ์ เช่น 💚"'} aria-label="ตัวจับ">
+      <input value="${esc(t.match)}" data-i="${i}" data-k="match" ${t.kind === 'gift' ? 'list="giftNames" placeholder="ชื่อของขวัญ (หลายชิ้นคั่นด้วย ,)"' : 'placeholder="คำที่พิมพ์ เช่น 💚"'} aria-label="ตัวจับ">
       <div class="meta"><label style="display:inline-flex;align-items:center;gap:5px;color:${t.jump ? 'var(--pink)' : 'inherit'}"><input type="checkbox" data-i="${i}" data-k="jump" ${t.jump ? 'checked' : ''} style="width:18px;height:18px;accent-color:var(--pink)">ลัดคิว</label> · ${t.kind === 'gift' ? `เหมา <input type="number" min="0" inputmode="numeric" value="${+t.minutes || 0}" data-i="${i}" data-k="minutes" style="width:58px;padding:4px 6px;font-size:14px" aria-label="นาทีเหมาไลฟ์"> นาที` : 'พิมพ์คำ (เช็กสลิป)'} · สี <input type="color" value="${esc(t.color)}" data-i="${i}" data-k="color" aria-label="สี"><button class="ghost sm" data-del="${i}" style="min-height:30px;padding:2px 10px;margin-left:auto">ลบ</button></div>
     </div>
     <div class="move"><button data-mv="${i}" data-dir="-1" ${i ? '' : 'disabled'} aria-label="เลื่อนขึ้น">▲</button><button data-mv="${i}" data-dir="1" ${i < n - 1 ? '' : 'disabled'} aria-label="เลื่อนลง">▼</button></div>
@@ -676,8 +687,36 @@ function renderSettings() {
   renderTiers();
   $('#countOthers').checked = !!S.config.countOthers;
   const seen = Object.entries(S.giftsSeen);
-  $('#seen').innerHTML = seen.length ? '<small>ของขวัญที่ได้รับแล้ว — ใส่ชื่อในแพ็กเกจด้านบนถ้าอยากให้นับเป็นคิว (ชื่อต้องตรง):</small><div class="chips" style="margin-top:6px">' + seen.map(([g, v]) => { const t = giftTier(g); return `<span class="chip ${t ? '' : 'used'}" style="${t ? 'background:' + esc(t.color) : ''}">${esc(g)} · ${v.coins} เหรียญ${t ? ' → ' + esc(t.label) : ' · ไม่นับ'}</span>`; }).join('') + '</div>' : '<small>ไม่แน่ใจชื่อของขวัญ? ไลฟ์ไปก่อน พอมีคนส่ง ชื่อจะขึ้นตรงนี้และในช่องให้เลือก</small>';
+  $('#seen').innerHTML = seen.length ? '<h3 style="margin:14px 0 2px;font-size:16px">ของขวัญที่ได้รับแล้ว</h3><small>แตะของขวัญเพื่อเลือกว่านับเป็นคิวแพ็กเกจไหน หรือไม่นับ</small><div class="giftpick">' + seen.map(([g, v]) => { const t = giftTier(g); return `<button class="gp" data-gpick="${esc(g)}" style="--c:${t ? esc(t.color) : 'transparent'}">${v.image ? `<img src="${esc(v.image)}" alt="" referrerpolicy="no-referrer">` : '<span class="gem">🎁</span>'}<span class="grow" style="text-align:left"><b>${esc(g)}</b><br><small>${v.coins} เหรียญ</small></span><span class="gpt ${t ? '' : 'off'}">${t ? esc(t.label) : 'ไม่นับ'}</span></button>`; }).join('') + '</div>' : '<small>ไม่แน่ใจชื่อของขวัญ? ไลฟ์ไปก่อน พอมีคนส่ง ของขวัญจะขึ้นตรงนี้ให้แตะเลือก</small>';
 }
+function openGiftPicker(g) {
+  const v = S.giftsSeen[g] || {}, cur = giftTier(g);
+  const gt = S.config.tiers.map((t, i) => ({ t, i })).filter(x => x.t.kind === 'gift');
+  openUid = null;
+  $('#sheetIn').innerHTML = `<div class="who">${v.image ? `<img class="av" src="${esc(v.image)}" alt="" style="object-fit:contain;background:#ffffff10" referrerpolicy="no-referrer">` : '<div class="av">🎁</div>'}<div class="grow"><div class="nick">${esc(g)}</div><div class="uid">${v.coins || 0} เหรียญ</div></div><button class="ghost sm" data-close>ปิด</button></div>
+    <h3 style="font-size:16px;font-weight:500;margin:18px 0 8px">นับเป็นคิวแพ็กเกจไหน?</h3>
+    <div class="giftpick">${gt.map(({ t, i }) => `<button class="gp ${cur === t ? 'on' : ''}" data-gassign="${esc(g)}" data-ti="${i}" style="--c:${esc(t.color)}"><span class="dot" style="background:${esc(t.color)}"></span><span class="grow" style="text-align:left"><b>${esc(t.label)}</b>${+t.minutes > 0 ? `<br><small>เหมาไลฟ์ ${t.minutes} นาที</small>` : t.jump ? '<br><small>ลัดคิว</small>' : ''}</span>${cur === t ? '✓' : ''}</button>`).join('')}
+      <button class="gp ${cur ? '' : 'on'}" data-gassign="${esc(g)}" data-ti="-1"><span class="dot" style="background:#5d5380"></span><span class="grow" style="text-align:left"><b>ไม่นับเป็นคิว</b><br><small>บันทึกว่าใครส่ง แต่ไม่ได้สิทธิ์ถาม</small></span>${cur ? '' : '✓'}</button>
+      <button class="gp" data-gassign="${esc(g)}" data-ti="new"><span class="dot" style="background:var(--pink)"></span><span class="grow" style="text-align:left"><b>+ สร้างแพ็กเกจใหม่</b><br><small>ชื่อแพ็กเกจแก้ได้ในหน้าตั้งค่า</small></span></button>
+      <button class="gp" data-gassign="${esc(g)}" data-ti="buy"><span class="dot" style="background:#ff9f43"></span><span class="grow" style="text-align:left"><b>+ เหมาไลฟ์</b><br><small>จับเวลา 10 นาที (แก้ได้)</small></span></button>
+    </div>`;
+  $('#sheet').classList.add('on');
+}
+function assignGift(g, ti) {
+  S.config.tiers = readTiers();
+  for (const t of S.config.tiers) if (t.kind === 'gift') t.match = names(t.match).filter(x => x.toLowerCase() !== g.toLowerCase()).join(', ');
+  let label = 'ไม่นับเป็นคิว';
+  if (ti === 'new') { S.config.tiers.push({ kind: 'gift', match: g, label: g, color: '#7fd1ff', jump: false, minutes: 0 }); label = g; }
+  else if (ti === 'buy') { S.config.tiers.unshift({ kind: 'gift', match: g, label: 'เหมาไลฟ์ ' + g, color: '#ff9f43', jump: true, minutes: 10 }); label = 'เหมาไลฟ์'; }
+  else if (+ti >= 0) { const t = S.config.tiers[+ti]; t.match = [...names(t.match), g].join(', '); label = t.label; }
+  recomputeCredits(); save(); renderSettings(); renderAll(); closeSheet();
+  if (sb && me) cloudSave();
+  toast(`${g} → ${label}`);
+}
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-gpick]'); if (a) return openGiftPicker(a.dataset.gpick);
+  const b = e.target.closest('[data-gassign]'); if (b) return assignGift(b.dataset.gassign, b.dataset.ti);
+});
 function readTiers() {
   const t = S.config.tiers.map(x => ({ ...x }));
   document.querySelectorAll('#tiers input[data-k]').forEach(el => { t[el.dataset.i][el.dataset.k] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Math.max(0, +el.value || 0) : el.value.trim(); });
