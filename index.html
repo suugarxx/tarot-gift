@@ -277,7 +277,7 @@ ol,ul{padding-left:20px;margin:6px 0}
       <button class="ghost grow" id="demo">ลองโหมดทดลอง</button>
       <button class="ghost grow" id="reset" style="color:var(--red)">ล้างข้อมูลไลฟ์นี้</button>
     </div>
-    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 21</div>
+    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 22</div>
     <details id="dbg" class="card" style="margin-top:12px"><summary>ตรวจข้อมูลที่ได้รับ (สำหรับแก้ปัญหา)</summary>
       <button class="soft sm" id="dbgCopy" style="margin-top:10px">คัดลอก</button><pre id="dbgOut"></pre></details>
   </section>
@@ -601,6 +601,7 @@ function unhold(u, auto) {
   u.hold = 0; u.backAt = Date.now();
   if (auto) { toast(`${u.nickname} ส่งคำถามใหม่แล้ว กลับเข้าคิว`); ding(); }
 }
+const waitingList = () => Object.values(S.users).filter(u => remaining(u).length && !u.hold && !isBuy(remaining(u)[0]) && firstAsk(u) === null).sort((a, b) => (a.lastGiftAt || 0) - (b.lastGiftAt || 0));
 const heldList = () => Object.values(S.users).filter(u => u.hold && remaining(u).length).sort((a, b) => a.hold - b.hold);
 // เวลาที่คนนี้ "เริ่มถาม" ครั้งแรก (นับจากข้อความแรกที่มีเนื้อหา หลังตอบข้อก่อน ภายใน 60 นาที) — พิมพ์ซ้ำไม่ทำให้เสียคิว
 let askCache = null;
@@ -615,7 +616,8 @@ function firstAsk(u) {
 }
 function sortedQueue() {
   askCache = {};
-  const out = Object.values(S.users).filter(u => remaining(u).length && !u.hold).sort((a, b) => {
+  // ยังไม่พิมพ์คำถาม = ยังไม่เข้าคิว (ยกเว้นเหมาไลฟ์)
+  const out = Object.values(S.users).filter(u => remaining(u).length && !u.hold && (firstAsk(u) !== null || isBuy(remaining(u)[0]))).sort((a, b) => {
     // คนที่ถูกพักแล้วส่งคำถามใหม่มา ได้กลับมาตอบต่อก่อน (ต่อจากคนที่กำลังตอบ)
     const ba = a.backAt || 0, bb = b.backAt || 0;
     if (ba || bb) { if (!ba) return 1; if (!bb) return -1; if (ba !== bb) return ba - bb; }
@@ -637,7 +639,7 @@ function renderQueue() {
   $('#stP').textContent = Object.values(S.users).filter(hasAny).length;
   const sc = sessionCard();
   if (!list.length && sc) { $('#queue').innerHTML = sc + heldHTML(); return; }
-  if (!list.length && heldList().length) { $('#queue').innerHTML = heldHTML(); return; }
+  if (!list.length && (heldList().length || waitingList().length)) { $('#queue').innerHTML = `<div class="empty" style="padding:28px 10px">ยังไม่มีใครพิมพ์คำถามรอคิว</div>` + heldHTML(); return; }
   if (!list.length) { $('#queue').innerHTML = `<div class="empty"><div class="moon">☾</div><h3 style="margin:0 0 4px;font-weight:500;color:var(--ink)">ยังไม่มีใครรอคิว</h3>พอมีคนส่งของขวัญหรือพิมพ์ 💚<br>จะขึ้นที่นี่พร้อมคำถามของเขา</div>`; return; }
   $('#queue').innerHTML = sc + `<div class="sec"${sc ? ' style="margin-top:18px"' : ''}>${sc ? 'คิวต่อจากเหมาไลฟ์' : 'ตอบคนนี้ก่อน'}</div>` + list.map((u, i) => {
     const r = remaining(u), top = r[0], t = tierCfg(top);
@@ -659,8 +661,12 @@ function renderQueue() {
   }).join('') + heldHTML();
 }
 function heldHTML() {
-  const h = heldList(); if (!h.length) return '';
-  return `<div class="sec" style="margin-top:22px">พักไว้ · รอคำถามใหม่ (${h.length})</div>` + h.map(u => `<article class="qcard" style="opacity:.75">
+  const w = waitingList();
+  const wh = w.length ? `<div class="sec" style="margin-top:22px">ส่งของขวัญแล้ว · รอพิมพ์คำถาม (${w.length})</div><small class="mut" style="display:block;margin:-6px 2px 8px">พิมพ์คำถามเมื่อไร จะเข้าคิวตามเวลาที่พิมพ์</small>` + w.map(u => `<article class="qcard" style="opacity:.7;padding:10px 14px">
+    <div class="who" data-open="${esc(u.id)}">${avatar(u, tierCfg(remaining(u)[0]).color)}<div class="grow"><div class="nick" style="font-size:15px">${esc(u.nickname)}</div><div class="uid">ส่งเมื่อ ${ago(u.lastGiftAt || Date.now())}ที่แล้ว</div></div></div>
+    <div class="chips">${chips(u)}</div></article>`).join('') : '';
+  const h = heldList(); if (!h.length) return wh;
+  return wh + `<div class="sec" style="margin-top:22px">พักไว้ · รอคำถามใหม่ (${h.length})</div>` + h.map(u => `<article class="qcard" style="opacity:.75">
     <div class="who" data-open="${esc(u.id)}">${avatar(u)}<div class="grow"><div class="nick">${esc(u.nickname)}</div><div class="uid">พักเมื่อ ${ago(u.hold)}ที่แล้ว · พิมพ์คำถามใหม่เมื่อไรจะกลับเข้าคิวเอง</div></div></div>
     <div class="chips">${chips(u)}</div>
     <div class="actions"><button class="soft" data-unhold="${esc(u.id)}">กลับเข้าคิวเลย</button></div></article>`).join('');
