@@ -376,7 +376,7 @@ ol,ul{padding-left:20px;margin:6px 0}
       <button class="ghost grow" id="demo">ลองโหมดทดลอง</button>
       <button class="ghost grow" id="reset" style="color:var(--red)">ล้างข้อมูลไลฟ์นี้</button>
     </div>
-    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 35</div>
+    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 36</div>
     <details id="dbg" class="card" style="margin-top:12px"><summary>ตรวจข้อมูลที่ได้รับ (สำหรับแก้ปัญหา)</summary>
       <button class="soft sm" id="dbgCopy" style="margin-top:10px">คัดลอก</button><pre id="dbgOut"></pre></details>
   </section>
@@ -569,6 +569,9 @@ function onChat(d) {
   if (t && left(u, t.label) <= 0) {           // นับ 1 สิทธิ์ต่อคน จนกว่าจะตอบ/ปฏิเสธ (กันพิมพ์รัว)
     u.textCredits[t.label] = (u.textCredits[t.label] || 0) + 1;
     bump(u, t.label, 1);
+    // ข้อความที่มี 💚 = ข้อความที่ "ส่งของขวัญ" เอง — ถ้ามีคำถามในข้อความเดียวกัน ใช้เป็นคำถามเลย
+    const msg = S.chat[S.chat.length - 1];
+    if (msg && msg.uid === u.id && meaningful(text)) { u.qAfter = Math.min(u.qAfter || Infinity, msg.t - 1); u.q = { text, t: msg.t, sure: isQuestion(text) }; }
     u.history.push({ t: Date.now(), gift: 'พิมพ์ ' + t.match, count: 1, coins: 0 });
     toast(`${u.nickname} พิมพ์ ${t.match} → ${t.label} (เช็กสลิป)`); ding();
   }
