@@ -341,6 +341,12 @@ ol,ul{padding-left:20px;margin:6px 0}
         <button class="soft sm" id="addTextTier">+ แพ็กเกจพิมพ์คำ (เช่น 💚)</button>
         <button class="soft sm" id="addBuyTier">+ แพ็กเกจเหมาไลฟ์ (จับเวลา)</button>
       </div>
+      <label class="lb" for="preWindow">คำถามของคนที่ส่งของขวัญ ใช้ข้อความไหน</label>
+      <select id="preWindow" style="width:100%;font:inherit;font-size:16px;background:#ffffff0d;color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:10px 12px">
+        <option value="0">เฉพาะข้อความที่พิมพ์ หลัง ส่งของขวัญ (ไม่เอาข้อความเก่า)</option>
+        <option value="30">รวมข้อความที่พิมพ์ก่อนส่งไม่เกิน 30 วินาที</option>
+        <option value="120">รวมข้อความที่พิมพ์ก่อนส่งไม่เกิน 2 นาที</option>
+      </select>
       <label class="check"><input type="checkbox" id="countOthers"> นับของขวัญที่ไม่อยู่ในแพ็กเกจเป็นคิว "อื่นๆ" ด้วย</label>
       <div id="seen" style="margin-top:12px"></div>
     </div>
@@ -370,7 +376,7 @@ ol,ul{padding-left:20px;margin:6px 0}
       <button class="ghost grow" id="demo">ลองโหมดทดลอง</button>
       <button class="ghost grow" id="reset" style="color:var(--red)">ล้างข้อมูลไลฟ์นี้</button>
     </div>
-    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 33</div>
+    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 34</div>
     <details id="dbg" class="card" style="margin-top:12px"><summary>ตรวจข้อมูลที่ได้รับ (สำหรับแก้ปัญหา)</summary>
       <button class="soft sm" id="dbgCopy" style="margin-top:10px">คัดลอก</button><pre id="dbgOut"></pre></details>
   </section>
@@ -447,8 +453,10 @@ function meaningful(text) {
   return t.length >= 3;
 }
 // คำถามของแต่ละคน: 1 ข้อต่อคน (u.q) — ตอบแล้วจะรอคำถามใหม่ที่พิมพ์หลังจากนั้น (u.qAfter)
+// ใช้ข้อความที่พิมพ์ก่อนส่งของขวัญได้กี่วินาที (ค่าเริ่มต้น 0 = ใช้เฉพาะข้อความที่พิมพ์หลังส่งของขวัญ)
+const preWin = () => Math.max(0, +S.config.preWindow || 0) * 1000;
 function pinFromGift(u) {           // ส่งของขวัญ: ใช้ข้อความล่าสุดที่พิมพ์ช่วงสั้นๆ ก่อนส่ง หรือข้อความถัดไปหลังส่ง
-  const from = Math.max(Date.now() - 2 * 60e3, u.qAfter || 0);
+  const from = Math.max(Date.now() - preWin(), u.qAfter || 0);
   const m = S.chat.filter(c => c.uid === u.id && c.t > from && meaningful(c.text)).pop();
   if (m && (!u.q || m.t >= u.q.t)) u.q = { text: m.text, t: m.t };
   else if (u.q && u.q.t <= (u.qAfter || 0)) u.q = null;
@@ -457,7 +465,7 @@ function nextPin(u) { u.qAfter = Date.now(); u.q = null; }
 const qOf = u => (u && u.q && u.q.t > (u.qAfter || 0)) ? u.q : null;
 function bump(u, k, n) {
   // ส่งของขวัญรอบใหม่ (ไม่มีสิทธิ์ค้างอยู่): ไม่เอาข้อความเก่า — นับคำถามและเวลาคิวจากตอนนี้ (เผื่อพิมพ์ก่อนส่งไม่เกิน 2 นาที)
-  if (!remaining(u).length) { u.qAfter = Math.max(u.qAfter || 0, Date.now() - 2 * 60e3); if (u.q && u.q.t <= u.qAfter) u.q = null; }
+  if (!remaining(u).length) { u.qAfter = Math.max(u.qAfter || 0, Date.now() - preWin()); if (u.q && u.q.t <= u.qAfter) u.q = null; }
   if (left(u, k) <= 0) u.since[k] = Date.now();
   u.lastGiftAt = Date.now();
   u.credits[k] = (u.credits[k] || 0) + n;
@@ -883,6 +891,7 @@ function renderSettings() {
   $('#giftNames').innerHTML = Object.keys(S.giftsSeen).map(g => `<option value="${esc(g)}">`).join('');
   renderTiers();
   $('#countOthers').checked = !!S.config.countOthers;
+  $('#preWindow').value = String(+S.config.preWindow || 0);
   const seen = Object.entries(S.giftsSeen);
   $('#seen').innerHTML = seen.length ? '<h3 style="margin:14px 0 2px;font-size:16px">ของขวัญที่ได้รับแล้ว</h3><small>แตะของขวัญเพื่อเลือกว่านับเป็นคิวแพ็กเกจไหน หรือไม่นับ</small><div class="giftpick">' + seen.map(([g, v]) => { const t = giftTier(g); return `<button class="gp" data-gpick="${esc(g)}" style="--c:${t ? esc(t.color) : 'transparent'}">${v.image ? `<img src="${esc(v.image)}" alt="" referrerpolicy="no-referrer">` : '<span class="gem">🎁</span>'}<span class="grow" style="text-align:left"><b>${esc(g)}</b><br><small>${v.coins} เหรียญ</small></span><span class="gpt ${t ? '' : 'off'}">${t ? esc(t.label) : 'ไม่นับ'}</span></button>`; }).join('') + '</div>' : '<small>ไม่แน่ใจชื่อของขวัญ? ไลฟ์ไปก่อน พอมีคนส่ง ของขวัญจะขึ้นตรงนี้ให้แตะเลือก</small>';
 }
@@ -947,7 +956,8 @@ function readTiers() {
 $('#addGiftTier').onclick = () => { S.config.tiers = readTiers(); S.config.tiers.push({ kind: 'gift', match: '', label: 'แพ็กเกจใหม่', color: '#ff7eb6' }); renderTiers(); };
 $('#addBuyTier').onclick = () => { S.config.tiers = readTiers(); S.config.tiers.unshift({ kind: 'gift', match: '', label: 'เหมาไลฟ์', color: '#ff9f43', jump: true, minutes: 10 }); renderTiers(); };
 $('#addTextTier').onclick = () => { S.config.tiers = readTiers(); S.config.tiers.push({ kind: 'text', match: '💚', label: 'โอน LINE', color: '#5fe3a7' }); renderTiers(); };
-$('#saveCfg').onclick = () => { S.config.tiers = readTiers(); S.config.signApiKey = $('#signKey').value.trim(); S.config.countOthers = $('#countOthers').checked; recomputeCredits(); save(); renderSettings(); renderAll(); if (sb && me) cloudSave(); else toast('บันทึกแล้ว'); };
+$('#saveCfg').onclick = () => { S.config.tiers = readTiers(); S.config.signApiKey = $('#signKey').value.trim(); S.config.countOthers = $('#countOthers').checked; S.config.preWindow = +$('#preWindow').value || 0; recomputeCredits(); save(); renderSettings(); renderAll(); if (sb && me) cloudSave(); else toast('บันทึกแล้ว'); };
+$('#preWindow').onchange = () => { S.config.preWindow = +$('#preWindow').value || 0; save(); if (sb && me) cloudSave(); else toast('บันทึกแล้ว'); };
 $('#demo').onclick = demo;
 $('#discBtn').onclick = () => { stopAll(); clearLive(); setStatus('idle', 'หยุดเชื่อมต่อแล้ว'); };
 let armed = false;
@@ -998,13 +1008,14 @@ async function cloudLoad() {
   if (data.euler_key) S.config.signApiKey = data.euler_key;
   if (Array.isArray(data.tiers) && data.tiers.length) S.config.tiers = migrateTiers(data.tiers);
   if (typeof data.count_others === 'boolean') S.config.countOthers = data.count_others;
+  if (typeof data.pre_window === 'number') S.config.preWindow = data.pre_window;
   if (data.username) { S.config.username = data.username; if (!ws) $('#uname').value = data.username; }
   recomputeCredits(); save(); renderSettings(); renderAll();
   if (S.config.signApiKey && !ws && !demoT) setStatus('idle', 'พร้อมแล้ว — เริ่มไลฟ์แล้วกดเชื่อมต่อ');
   resume();
 }
 async function cloudSave() {
-  const { error } = await sb.from('tarot_settings').upsert({ user_id: me.id, euler_key: S.config.signApiKey || null, tiers: S.config.tiers, count_others: !!S.config.countOthers, username: S.config.username || null, updated_at: new Date().toISOString() });
+  const { error } = await sb.from('tarot_settings').upsert({ user_id: me.id, euler_key: S.config.signApiKey || null, tiers: S.config.tiers, count_others: !!S.config.countOthers, pre_window: +S.config.preWindow || 0, username: S.config.username || null, updated_at: new Date().toISOString() });
   toast(error ? 'บันทึกขึ้นคลาวด์ไม่ได้: ' + error.message : 'บันทึกขึ้นคลาวด์แล้ว');
 }
 function setMe(user) {
