@@ -376,7 +376,7 @@ ol,ul{padding-left:20px;margin:6px 0}
       <button class="ghost grow" id="demo">ลองโหมดทดลอง</button>
       <button class="ghost grow" id="reset" style="color:var(--red)">ล้างข้อมูลไลฟ์นี้</button>
     </div>
-    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 36</div>
+    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 37</div>
     <details id="dbg" class="card" style="margin-top:12px"><summary>ตรวจข้อมูลที่ได้รับ (สำหรับแก้ปัญหา)</summary>
       <button class="soft sm" id="dbgCopy" style="margin-top:10px">คัดลอก</button><pre id="dbgOut"></pre></details>
   </section>
@@ -552,7 +552,7 @@ function onChat(d) {
   for (let i = S.chat.length - 1, c = 0; i >= 0 && c < 300; i--, c++) {
     const m = S.chat[i];
     if (m.uid !== u.id) continue;
-    if (String(m.text).trim() === norm && Date.now() - m.t < 10 * 60e3) {
+    if (String(m.text).trim() === norm && Date.now() - m.t < 10 * 60e3 && !(textTier(norm) && !remaining(u).some(k => tierCfg(k).kind === 'text'))) {
       S.chat.splice(i, 1); m.n = (m.n || 1) + 1; m.t0 ||= m.t; m.t = Date.now(); S.chat.push(m);
       save(); soon(); return;
     }
@@ -567,11 +567,18 @@ function onChat(d) {
   }
   const t = textTier(text);
   if (t && left(u, t.label) <= 0) {           // นับ 1 สิทธิ์ต่อคน จนกว่าจะตอบ/ปฏิเสธ (กันพิมพ์รัว)
+    const prevAfter = u.qAfter || 0;
     u.textCredits[t.label] = (u.textCredits[t.label] || 0) + 1;
     bump(u, t.label, 1);
     // ข้อความที่มี 💚 = ข้อความที่ "ส่งของขวัญ" เอง — ถ้ามีคำถามในข้อความเดียวกัน ใช้เป็นคำถามเลย
     const msg = S.chat[S.chat.length - 1];
-    if (msg && msg.uid === u.id && meaningful(text)) { u.qAfter = Math.min(u.qAfter || Infinity, msg.t - 1); u.q = { text, t: msg.t, sure: isQuestion(text) }; }
+    if (msg && msg.uid === u.id && isQuestion(text)) { u.qAfter = Math.min(u.qAfter || Infinity, msg.t - 1); u.q = { text, t: msg.t, sure: true }; }
+    else {
+      // คนโอน LINE มักพิมพ์คำถามก่อน แล้วค่อยพิมพ์ 💚 — ย้อนหาคำถามที่พิมพ์ใน 10 นาทีก่อนหน้า (หลังข้อที่ตอบไปแล้ว)
+      const back = S.chat.filter(c => c.uid === u.id && c !== msg && c.t > Math.max(prevAfter, Date.now() - 10 * 60e3) && isQuestion(c.text)).pop();
+      if (back) { u.qAfter = Math.min(u.qAfter || Infinity, back.t - 1); u.q = { text: back.text, t: back.t, sure: true }; }
+      else if (msg && msg.uid === u.id && meaningful(text)) { u.qAfter = Math.min(u.qAfter || Infinity, msg.t - 1); u.q = { text, t: msg.t, sure: false }; }
+    }
     u.history.push({ t: Date.now(), gift: 'พิมพ์ ' + t.match, count: 1, coins: 0 });
     toast(`${u.nickname} พิมพ์ ${t.match} → ${t.label} (เช็กสลิป)`); ding();
   }
