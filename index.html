@@ -367,7 +367,7 @@ ol,ul{padding-left:20px;margin:6px 0}
       <button class="ghost grow" id="demo">ลองโหมดทดลอง</button>
       <button class="ghost grow" id="reset" style="color:var(--red)">ล้างข้อมูลไลฟ์นี้</button>
     </div>
-    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 29</div>
+    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 30</div>
     <details id="dbg" class="card" style="margin-top:12px"><summary>ตรวจข้อมูลที่ได้รับ (สำหรับแก้ปัญหา)</summary>
       <button class="soft sm" id="dbgCopy" style="margin-top:10px">คัดลอก</button><pre id="dbgOut"></pre></details>
   </section>
@@ -645,25 +645,36 @@ function startBuy(uid, k) {
   const n = left(u, k), mins = n * (+tierCfg(k).minutes || 0);
   u.used[k] = (u.used[k] || 0) + n;
   if (S.current === uid) S.current = null;
-  S.session = { uid, label: k, start: Date.now(), end: Date.now() + mins * 60e3, total: mins * 60e3, pin: qOf(u), warned: false };
+  S.session = { uid, label: k, start: Date.now(), end: Date.now() + mins * 60e3, total: mins * 60e3, pin: qOf(u), warned: false, done: (qOf(u)?.t || Date.now() - 5 * 60e3) - 1 };
   toast(`เริ่มเหมาไลฟ์ ${u.nickname} ${mins} นาที`); save(); renderAll();
 }
 function adjBuy(min) { if (!S.session) return; S.session.end += min * 60e3; S.session.total = Math.max(60e3, S.session.total + min * 60e3); S.session.warned = S.session.end <= Date.now(); save(); renderAll(); }
 function endBuy() { if (!S.session) return; const u = S.users[S.session.uid]; S.session = null; toast('จบเหมาไลฟ์' + (u ? ' ' + u.nickname : '')); save(); renderAll(); }
+// คำถามของคนเหมา: เรียงตามที่พิมพ์ ตอบทีละข้อ กด "ถัดไป" เพื่อไปข้อต่อไป (ไม่โดนข้อใหม่ทับ)
+function sessionQs() {
+  const ss = S.session; if (!ss) return [];
+  const from = ss.done ?? (ss.start - 5 * 60e3);
+  return S.chat.filter(m => m.uid === ss.uid && (m.t0 || m.t) > from && meaningful(m.text)).sort((a, b) => (a.t0 || a.t) - (b.t0 || b.t));
+}
+function sessionNext(dir) {
+  const ss = S.session; if (!ss) return;
+  if (dir > 0) { const q = sessionQs()[0]; if (!q) return; (ss.hist ||= []).push(ss.done); ss.done = q.t0 || q.t; }
+  else if (ss.hist?.length) ss.done = ss.hist.pop();
+  save(); renderAll();
+}
 function sessionCard() {
   // เหมาไลฟ์ = แถบจับเวลาด้านบน ไม่บังคิว — ระหว่างเหมายังตอบคำถามคนอื่นได้ตามปกติ
   const ss = S.session; if (!ss) return '';
   const u = S.users[ss.uid] || { id: ss.uid, nickname: ss.uid }, t = tierCfg(ss.label);
-  const later = S.chat.filter(m => m.uid === u.id && m.t > ss.start - 60e3);
-  const last = later[later.length - 1];
+  const qs = sessionQs(), q = qs[0];
   return `<article class="qcard buy mini">
     <div class="row" style="align-items:center;gap:12px">
       <div class="who grow" data-open="${esc(u.id)}" style="min-width:0">${avatar(u, t.color)}<div class="grow" style="min-width:0"><div class="uid" style="color:#ffb46b">กำลังเหมาไลฟ์ · ${esc(ss.label)}</div><div class="nick">${esc(u.nickname)}</div></div></div>
       <div class="cd" data-end="${ss.end}" style="margin:0;font-size:34px">${fmt(ss.end - Date.now())}</div>
     </div>
     <div class="cdbar"><i data-bar="${ss.end}" data-total="${ss.total}" style="width:${Math.max(0, Math.min(100, (ss.end - Date.now()) / ss.total * 100))}%"></i></div>
-    <div class="later" style="margin-top:8px;white-space:normal">${last ? 'ข้อความล่าสุด: ' + esc(last.text) + times(last) + ` <small class="mut">${ago(last.t)}</small>` : (ss.pin ? 'คำถาม: ' + esc(ss.pin.text) : '<span class="mut">ยังไม่ได้พิมพ์อะไร — ตอบคิวอื่นไปก่อนได้</span>')}</div>
-    <div class="actions" style="margin-top:8px"><button class="soft sm" data-adj="-1">−1 นาที</button><button class="soft sm" data-adj="1">+1 นาที</button><button class="soft sm" data-adj="5">+5</button><button class="sm" data-endbuy style="background:#ff9f43">จบเหมา</button></div>
+    <div class="bubble" style="margin-top:10px">${q ? `<div class="qlabel">คำถามข้อนี้${qs.length > 1 ? ` · รออีก ${qs.length - 1} ข้อ` : ''}</div><div style="font-size:1.1em">${esc(q.text)}${times(q)} <small class="mut">${ago(q.t0 || q.t)}</small></div>${qs.slice(1, 4).map(m => `<div class="later" style="white-space:normal">ถัดไป: ${esc(m.text)}</div>`).join('')}` : '<span class="mut">ยังไม่มีคำถามใหม่ — ตอบคิวอื่นไปก่อนได้</span>'}</div>
+    <div class="actions" style="margin-top:8px">${q ? `<button class="sm" data-snext="1" style="background:#ffb46b;flex:2 1 auto">ตอบข้อนี้แล้ว → ข้อถัดไป</button>` : ''}${ss.hist?.length ? '<button class="soft sm" data-snext="-1">↶ ข้อก่อน</button>' : ''}<button class="soft sm" data-adj="-1">−1 นาที</button><button class="soft sm" data-adj="1">+1 นาที</button><button class="soft sm" data-adj="5">+5</button><button class="sm" data-endbuy style="background:#ff9f43">จบเหมา</button></div>
   </article>`;
 }
 // อัปเดตนาฬิกาทุกวินาที + เตือนตอนหมดเวลา
@@ -823,13 +834,14 @@ function act(uid, k, kind) {
   save(); renderAll();
 }
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-use],[data-undo],[data-reject],[data-open],[data-close],[data-mv],[data-del],[data-pin],[data-startbuy],[data-adj],[data-endbuy],[data-setcur],[data-hold],[data-unhold],[data-moveup]'); if (!t) return;
+  const t = e.target.closest('[data-use],[data-undo],[data-reject],[data-open],[data-close],[data-mv],[data-del],[data-pin],[data-startbuy],[data-adj],[data-endbuy],[data-setcur],[data-hold],[data-unhold],[data-moveup],[data-snext]'); if (!t) return;
   const d = t.dataset;
   if (d.hold) return holdUser(d.hold);
   if (d.unhold) { const u = S.users[d.unhold]; if (u) { unhold(u); save(); renderAll(); } return; }
   if (d.moveup) return moveUp(d.moveup);
   if (d.setcur) { S.order = (S.order || []).filter(x => x !== d.setcur); if (S.current && S.current !== d.setcur) S.order.unshift(S.current); S.current = d.setcur; save(); closeSheet(); renderAll(); tab('queue'); toast('ย้ายขึ้นตอบตอนนี้แล้ว'); return; }
   if (d.startbuy) { if (S.session && !S.session.warned) { toast('มีคนเหมาไลฟ์อยู่ — กดจบเหมาก่อน'); return; } startBuy(d.startbuy, d.tier); return; }
+  if (d.snext) return sessionNext(+d.snext);
   if (d.adj) return adjBuy(+d.adj);
   if ('endbuy' in d) return endBuy();
   if (d.pin) { const u = S.users[d.pin], m = S.chat.find(c => c.uid === d.pin && c.t === +d.t); if (u && m) { u.q = { text: m.text, t: m.t }; if ((u.qAfter || 0) >= m.t) u.qAfter = m.t - 1; save(); renderAll(); toast('ปักเป็นคำถามแล้ว'); } }
@@ -1023,7 +1035,7 @@ function snapshot() {
   return {
     t: Date.now(), dev: DEV,
     status: $('#status span').textContent, live: $('#status').classList.contains('live'),
-    session: S.session ? (() => { const ss = S.session, u = S.users[ss.uid] || { id: ss.uid, nickname: ss.uid }; const later = S.chat.filter(m => m.uid === u.id && m.t > (ss.pin ? ss.pin.t : ss.start - 60e3)); return { id: u.id, nickname: u.nickname, avatar: u.avatar || '', label: ss.label, color: tierCfg(ss.label).color, remain: ss.end - Date.now(), total: ss.total, pin: ss.pin ? ss.pin.text : '', latest: later.length ? later[later.length - 1].text : '', gifts: giftList(u) }; })() : null,
+    session: S.session ? (() => { const ss = S.session, u = S.users[ss.uid] || { id: ss.uid, nickname: ss.uid }; const qs = sessionQs(); return { id: u.id, nickname: u.nickname, avatar: u.avatar || '', label: ss.label, color: tierCfg(ss.label).color, remain: ss.end - Date.now(), total: ss.total, pin: qs[0] ? qs[0].text : '', waiting: Math.max(0, qs.length - 1), latest: '', gifts: giftList(u) }; })() : null,
     queue: queueList().slice(0, 8).map(u => {
       const r = remaining(u), top = r[0], pin = qOf(u);
       const later = S.chat.filter(m => m.uid === u.id && m.t > (pin ? pin.t : Math.max(u.qAfter || 0, (u.since[top] || 0) - 5 * 60e3)));
@@ -1079,7 +1091,7 @@ function renderStage() {
   st.querySelector('span').textContent = !sb || !me ? 'ต้องล็อกอินก่อน' : !ok ? 'กำลังเชื่อมห้อง…' : !lastSnap ? 'รอเครื่องเบื้องหลังเปิดแอป…' : 'จอหมอดู · ' + lastSnap.status;
   const q = lastSnap?.queue || [];
   const ss = lastSnap?.session;
-  const banner = ss ? (() => { const end = (lastSnap.recv || Date.now()) + ss.remain; return `<div class="stbanner">${avatar(ss, ss.color)}<div class="grow" style="min-width:0"><div style="color:#ffb46b;font-size:14px">กำลังเหมาไลฟ์ · ${esc(ss.label)}</div><div class="nick" style="font-size:22px">${esc(ss.nickname)}</div>${ss.latest ? `<div class="later" style="margin:2px 0 0;font-size:15px">ล่าสุด: ${esc(ss.latest)}</div>` : ''}</div><div class="cd" data-end="${end}">${fmt(end - Date.now())}</div></div>`; })() : '';
+  const banner = ss ? (() => { const end = (lastSnap.recv || Date.now()) + ss.remain; return `<div class="stbanner">${avatar(ss, ss.color)}<div class="grow" style="min-width:0"><div style="color:#ffb46b;font-size:14px">กำลังเหมาไลฟ์ · ${esc(ss.label)}</div><div class="nick" style="font-size:22px">${esc(ss.nickname)}</div>${ss.pin ? `<div class="later" style="margin:2px 0 0;font-size:16px;color:var(--ink);white-space:normal">คำถาม: ${esc(ss.pin)}${ss.waiting ? ` <span class="mut">(รออีก ${ss.waiting} ข้อ)</span>` : ''}</div>` : ''}</div><div class="cd" data-end="${end}">${fmt(end - Date.now())}</div></div>`; })() : '';
   if (ss && !q.length) {
     const end = (lastSnap.recv || Date.now()) + ss.remain;
     $('#stNow').innerHTML = `<div class="lbl" style="color:#ff9f43">${/เหมา/.test(ss.label) ? esc(ss.label) : "เหมาไลฟ์ · " + esc(ss.label)}</div>
