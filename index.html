@@ -376,7 +376,7 @@ ol,ul{padding-left:20px;margin:6px 0}
       <button class="ghost grow" id="demo">ลองโหมดทดลอง</button>
       <button class="ghost grow" id="reset" style="color:var(--red)">ล้างข้อมูลไลฟ์นี้</button>
     </div>
-    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 34</div>
+    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 35</div>
     <details id="dbg" class="card" style="margin-top:12px"><summary>ตรวจข้อมูลที่ได้รับ (สำหรับแก้ปัญหา)</summary>
       <button class="soft sm" id="dbgCopy" style="margin-top:10px">คัดลอก</button><pre id="dbgOut"></pre></details>
   </section>
@@ -455,10 +455,20 @@ function meaningful(text) {
 // คำถามของแต่ละคน: 1 ข้อต่อคน (u.q) — ตอบแล้วจะรอคำถามใหม่ที่พิมพ์หลังจากนั้น (u.qAfter)
 // ใช้ข้อความที่พิมพ์ก่อนส่งของขวัญได้กี่วินาที (ค่าเริ่มต้น 0 = ใช้เฉพาะข้อความที่พิมพ์หลังส่งของขวัญ)
 const preWin = () => Math.max(0, +S.config.preWindow || 0) * 1000;
+// แยก "คำถาม" ออกจาก "คุยเล่น" (ส่งแล้วค่ะ / ขอบคุณ / 555 / สวัสดี) — ให้ปักคำถามจริง
+const CHATTY = /^(ส่ง(แล้ว|ให้)|ขอบคุณ|ขอบใจ|สวัสดี|หวัดดี|รอ|555|ฮ่า|โอเค|ok|okay|ค่ะ|คะ|ครับ|จ้า|จ้ะ|น่ารัก|สู้ๆ|เย้|ได้ค่ะ|ได้ครับ|ใช่|ไม่ใช่|เข้าใจ|ตามนั้น|ขอบคุ|thx|thank)/i;
+const QWORDS = /[?？]|ไหม|มั้ย|ม้าย|มั๊ย|ไม๊|มั๋ย|หรือเปล่า|รึเปล่า|หรือป่าว|ป่าว|ยังไง|อย่างไร|เมื่อไหร่|เมื่อไร|กี่|ที่ไหน|อะไร|ใคร|ทำไม|ดีไหม|ดีมั้ย|จะได้|จะกลับ|จะมี|จะเป็น|จะรวย|ช่วยดู|ขอดู|ดูให้|ดูดวง|อยากรู้|อยากถาม|ถามเรื่อง|เรื่อง|ความรัก|การงาน|งาน|การเงิน|เงิน|แฟน|คนคุย|คนเก่า|สอบ|โชค|ย้าย|เปลี่ยน|ลาออก|สุขภาพ|ครอบครัว|ปีหน้า|เดือนนี้|\/|\d{1,2}\s*[\/\-.]\s*\d{1,2}/;
+function isQuestion(text) {
+  const t = String(text || '').trim();
+  if (!meaningful(t)) return false;
+  const core = t.replace(/[\p{Extended_Pictographic}\s‍️]/gu, '');
+  return QWORDS.test(t);   // ต้องมีคำแบบคำถาม/หัวข้อดูดวง — คำชม ขอบคุณ ส่งแล้ว ไม่นับ
+}
 function pinFromGift(u) {           // ส่งของขวัญ: ใช้ข้อความล่าสุดที่พิมพ์ช่วงสั้นๆ ก่อนส่ง หรือข้อความถัดไปหลังส่ง
   const from = Math.max(Date.now() - preWin(), u.qAfter || 0);
-  const m = S.chat.filter(c => c.uid === u.id && c.t > from && meaningful(c.text)).pop();
-  if (m && (!u.q || m.t >= u.q.t)) u.q = { text: m.text, t: m.t };
+  const cand = S.chat.filter(c => c.uid === u.id && c.t > from && meaningful(c.text));
+  const qm = cand.filter(c => isQuestion(c.text)).pop(), m = qm || cand.pop();
+  if (m && (!u.q || m.t >= u.q.t || (qm && !u.q.sure))) u.q = { text: m.text, t: m.t, sure: !!qm };
   else if (u.q && u.q.t <= (u.qAfter || 0)) u.q = null;
 }
 function nextPin(u) { u.qAfter = Date.now(); u.q = null; }
@@ -550,7 +560,11 @@ function onChat(d) {
   }
   S.chat.push({ t: Date.now(), uid: u.id, text });
   if (S.chat.length > 1500) S.chat.splice(0, S.chat.length - 1500);
-  if (meaningful(text) && remaining(u).length && !qOf(u)) { u.q = { text, t: Date.now() }; if (u.hold) unhold(u, true); }
+  if (meaningful(text) && remaining(u).length) {
+    const isQ = isQuestion(text), cur = qOf(u);
+    // ยังไม่มีคำถาม → ปักไว้ก่อน / มีแต่ข้อความคุยเล่น → เปลี่ยนเป็นคำถามจริงเมื่อมา / มีคำถามจริงแล้ว → ไม่เปลี่ยน
+    if (!cur || (!cur.sure && isQ)) { u.q = { text, t: cur ? cur.t : Date.now(), sure: isQ }; if (u.hold && isQ) unhold(u, true); }
+  }
   const t = textTier(text);
   if (t && left(u, t.label) <= 0) {           // นับ 1 สิทธิ์ต่อคน จนกว่าจะตอบ/ปฏิเสธ (กันพิมพ์รัว)
     u.textCredits[t.label] = (u.textCredits[t.label] || 0) + 1;
@@ -792,7 +806,7 @@ function renderQueue() {
       <div class="who" data-open="${esc(u.id)}">${avatar(u, t.color)}<div class="grow"><div class="nick">${esc(u.nickname)}</div><div class="uid">@${esc(u.id)}${u.coins ? ' · ส่งรวม ' + u.coins + ' เหรียญ' : ''}</div></div></div>
       <div class="chips">${chips(u)}</div>
       ${giftStrip(giftList(u), !i)}
-      <div class="bubble">${pin ? `<div class="qlabel">คำถาม</div><div>${esc(pin.text)}<small class="mut">${ago(pin.t)}</small></div>` : '<small class="mut">ยังไม่ได้พิมพ์คำถาม — ข้อความแรกที่พิมพ์จะถูกปักเป็นคำถาม</small>'}
+      <div class="bubble">${pin ? `<div class="qlabel">${pin.sure === false ? 'ข้อความ (ยังไม่เห็นคำถามชัดๆ — คำถามจริงจะมาแทน)' : 'คำถาม'}</div><div>${esc(pin.text)}<small class="mut">${ago(pin.t)}</small></div>` : '<small class="mut">ยังไม่ได้พิมพ์คำถาม — ข้อความแรกที่พิมพ์จะถูกปักเป็นคำถาม</small>'}
         ${latest && (!pin || latest.t !== pin.t) ? `<div class="later" data-open="${esc(u.id)}">ล่าสุด: ${esc(latest.text)}${times(latest)}${later.length > 1 ? ` <span class="mut">(+${later.length - 1})</span>` : ''}</div>` : ''}</div>
       <div class="actions">
         ${isBuy(top) ? `<button data-startbuy="${esc(u.id)}" data-tier="${esc(top)}" style="background:${esc(t.color)}">เริ่มเหมา ${left(u, top) * (+t.minutes || 0)} นาที</button>` : `<button data-use="${esc(u.id)}" data-tier="${esc(top)}" style="background:${esc(t.color)}">ตอบ ${esc(top)} แล้ว</button>`}
@@ -861,7 +875,7 @@ document.addEventListener('click', e => {
   if (d.snext) return sessionNext(+d.snext);
   if (d.adj) return adjBuy(+d.adj);
   if ('endbuy' in d) return endBuy();
-  if (d.pin) { const u = S.users[d.pin], m = S.chat.find(c => c.uid === d.pin && c.t === +d.t); if (u && m) { u.q = { text: m.text, t: m.t }; if ((u.qAfter || 0) >= m.t) u.qAfter = m.t - 1; save(); renderAll(); toast('ปักเป็นคำถามแล้ว'); } }
+  if (d.pin) { const u = S.users[d.pin], m = S.chat.find(c => c.uid === d.pin && c.t === +d.t); if (u && m) { u.q = { text: m.text, t: m.t, sure: true }; if ((u.qAfter || 0) >= m.t) u.qAfter = m.t - 1; save(); renderAll(); toast('ปักเป็นคำถามแล้ว'); } }
   else if (d.use) act(d.use, d.tier, 'use');
   else if (d.reject) act(d.reject, d.tier, 'reject');
   else if (d.undo) act(d.undo, d.tier, 'undo');
@@ -911,7 +925,7 @@ function grantManual(uid, t, ti) {
   u.manualCredits ||= {}; u.manualCredits[k] = (u.manualCredits[k] || 0) + 1;
   if (left(u, k) <= 0) u.since[k] = Date.now();
   u.credits[k] = (u.credits[k] || 0) + 1;
-  u.q = { text: m.text, t: m.t }; if ((u.qAfter || 0) >= (m.t0 || m.t)) u.qAfter = (m.t0 || m.t) - 1;
+  u.q = { text: m.text, t: m.t, sure: true }; if ((u.qAfter || 0) >= (m.t0 || m.t)) u.qAfter = (m.t0 || m.t) - 1;
   u.hold = 0;
   u.history.push({ t: Date.now(), gift: 'ปักจากแชท (' + k + ')', count: 1, coins: 0 });
   closeSheet(); save(); renderAll(); toast(`ส่ง ${u.nickname} เข้าคิว ${k} แล้ว`);
