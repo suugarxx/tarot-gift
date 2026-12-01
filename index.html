@@ -370,7 +370,7 @@ ol,ul{padding-left:20px;margin:6px 0}
       <button class="ghost grow" id="demo">ลองโหมดทดลอง</button>
       <button class="ghost grow" id="reset" style="color:var(--red)">ล้างข้อมูลไลฟ์นี้</button>
     </div>
-    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 32</div>
+    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 33</div>
     <details id="dbg" class="card" style="margin-top:12px"><summary>ตรวจข้อมูลที่ได้รับ (สำหรับแก้ปัญหา)</summary>
       <button class="soft sm" id="dbgCopy" style="margin-top:10px">คัดลอก</button><pre id="dbgOut"></pre></details>
   </section>
@@ -447,8 +447,8 @@ function meaningful(text) {
   return t.length >= 3;
 }
 // คำถามของแต่ละคน: 1 ข้อต่อคน (u.q) — ตอบแล้วจะรอคำถามใหม่ที่พิมพ์หลังจากนั้น (u.qAfter)
-function pinFromGift(u) {           // ส่งของขวัญ: ใช้ข้อความล่าสุดที่พิมพ์ใน 5 นาทีก่อนหน้า (ใหม่กว่าเดิมเสมอ)
-  const from = Math.max(Date.now() - 30 * 60e3, u.qAfter || 0);
+function pinFromGift(u) {           // ส่งของขวัญ: ใช้ข้อความล่าสุดที่พิมพ์ช่วงสั้นๆ ก่อนส่ง หรือข้อความถัดไปหลังส่ง
+  const from = Math.max(Date.now() - 2 * 60e3, u.qAfter || 0);
   const m = S.chat.filter(c => c.uid === u.id && c.t > from && meaningful(c.text)).pop();
   if (m && (!u.q || m.t >= u.q.t)) u.q = { text: m.text, t: m.t };
   else if (u.q && u.q.t <= (u.qAfter || 0)) u.q = null;
@@ -456,6 +456,8 @@ function pinFromGift(u) {           // ส่งของขวัญ: ใช้
 function nextPin(u) { u.qAfter = Date.now(); u.q = null; }
 const qOf = u => (u && u.q && u.q.t > (u.qAfter || 0)) ? u.q : null;
 function bump(u, k, n) {
+  // ส่งของขวัญรอบใหม่ (ไม่มีสิทธิ์ค้างอยู่): ไม่เอาข้อความเก่า — นับคำถามและเวลาคิวจากตอนนี้ (เผื่อพิมพ์ก่อนส่งไม่เกิน 2 นาที)
+  if (!remaining(u).length) { u.qAfter = Math.max(u.qAfter || 0, Date.now() - 2 * 60e3); if (u.q && u.q.t <= u.qAfter) u.q = null; }
   if (left(u, k) <= 0) u.since[k] = Date.now();
   u.lastGiftAt = Date.now();
   u.credits[k] = (u.credits[k] || 0) + n;
@@ -738,7 +740,7 @@ function firstAsk(u) {
   if (askCache && u.id in askCache) return askCache[u.id];
   const from = Math.max(u.qAfter || 0, Date.now() - 60 * 60e3);
   let best = null;
-  for (const m of S.chat) if (m.uid === u.id) { const t0 = m.t0 || m.t; if (t0 > from && (best === null || t0 < best) && meaningful(m.text)) best = t0; }
+  for (const m of S.chat) if (m.uid === u.id && m.t > from && meaningful(m.text)) { const t0 = Math.max(m.t0 || m.t, from + 1); if (best === null || t0 < best) best = t0; }
   if (best === null && qOf(u)) best = qOf(u).t;
   if (askCache) askCache[u.id] = best;
   return best;
