@@ -1,0 +1,15 @@
+/* การเคลื่อนไหวในภาพประกอบ (ใช้ร่วมกันทั้งเว็บและ overlay) */
+.sc,.gi{stroke:none;stroke-width:1;stroke-linecap:butt;stroke-linejoin:miter;fill:#000}
+.sc{display:block;width:100%;height:100%}
+.sc .a-tw{animation:a-tw 4s ease-in-out infinite}@keyframes a-tw{50%{transform:scale(.35);opacity:.4}}
+.sc .a-gl{animation:a-gl 5s ease-in-out infinite}@keyframes a-gl{50%{opacity:.38}}
+.sc .a-sp{animation:a-sp 60s linear infinite}.sc .a-sp2{animation:a-sp 34s linear infinite reverse}@keyframes a-sp{to{transform:rotate(360deg)}}
+.sc .a-dr{animation:a-dr 16s ease-in-out infinite alternate}@keyframes a-dr{from{transform:translateX(-14px)}to{transform:translateX(16px)}}
+.sc .a-dl{animation:a-dl 20s ease-in-out infinite alternate}@keyframes a-dl{from{transform:translateX(18px)}to{transform:translateX(-16px)}}
+.sc .a-bob{animation:a-bob 5s ease-in-out infinite}@keyframes a-bob{50%{transform:translateY(-6px)}}
+.sc .a-w1{animation:a-w 7s linear infinite}.sc .a-w2{animation:a-w 10s linear infinite reverse}@keyframes a-w{to{transform:translateX(80px)}}
+.sc .a-boat{transform-origin:300px 126px;animation:a-boat 6s ease-in-out infinite}@keyframes a-boat{0%,100%{transform:rotate(-3deg)}50%{transform:translateY(3px) rotate(3deg)}}
+.sc .a-sway{transform-origin:0 150px;animation:a-sway 7s ease-in-out infinite}@keyframes a-sway{50%{transform:rotate(1.6deg)}}
+.sc .a-fall{animation:a-fall 9s linear infinite}@keyframes a-fall{to{transform:translate(-60px,190px) rotate(40deg)}}
+.sc .a-fl{animation:a-fl 1.3s ease-in-out infinite}@keyframes a-fl{0%,100%{transform:scale(1,1) rotate(-1.5deg)}30%{transform:scale(.92,1.1) rotate(2deg)}65%{transform:scale(1.06,.93) rotate(-2.5deg)}}
+.still .sc *{animation:none!important}

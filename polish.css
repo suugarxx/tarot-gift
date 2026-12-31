@@ -1,0 +1,102 @@
+/* รายละเอียดชั้นบน: ภาพประกอบบนการ์ด เมนูลอย ปุ่มมีมิติ */
+.scene{position:relative;z-index:1;overflow:hidden;background:var(--bg)}
+.scene::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--gold)}
+.now.has{padding:0 20px 20px}
+.now.has .scene{height:132px;margin:0 -20px}
+.now.has>.row{margin-top:-20px;align-items:flex-end}
+.now.has>.row .row{align-items:flex-end}
+.now.has .av{width:84px;height:84px;font-size:32px;border:5px solid var(--paper);box-shadow:0 0 0 2px var(--gold),0 8px 18px -6px rgba(var(--sh),.6);z-index:2;position:relative}
+.now.has .nm{line-height:1.3}
+.now.has .gimg{width:58px;height:58px;padding:6px;border-radius:50%;background:var(--paper2)}
+.now .gi{width:58px;height:58px;flex:none;padding:8px;border-radius:50%;background:var(--paper2)}
+.now.has .qq{margin:20px 0 16px}
+.now.has::before{display:none}
+.now.empty.has{padding-bottom:30px}.now.empty.has .scene{margin-bottom:22px;height:170px}.now.empty{overflow:hidden}
+.now{box-shadow:0 22px 48px -16px rgba(var(--sh),.62),0 0 0 1px rgba(var(--sh),.06)}
+[data-bg=ink] .scene::after{background:#1b1c1e}
+[data-bg=ink] .now .av{box-shadow:0 0 0 2px #1b1c1e}
+/* ปุ่มหลัก */
+.btn.pri{box-shadow:inset 0 -4px 0 rgba(0,0,0,.2),inset 0 1.5px 0 rgba(255,255,255,.28),0 8px 18px -8px rgba(var(--sh),.65);padding-bottom:13px}
+.btn.pri:active{box-shadow:inset 0 2px 0 rgba(0,0,0,.2);padding-bottom:10px}
+[data-bg=ink] .btn.pri{box-shadow:none}
+/* แถวคิว */
+.list .no{width:26px;font-family:var(--disp),Taviraj,"Plex Thai",serif;font-size:21px;font-weight:600;color:var(--acc)}
+.it[style*="--pc"] .av{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--pc)}
+#p-queue>.h{font-family:var(--disp),Taviraj,"Plex Thai",serif;font-size:19px;font-weight:600;color:var(--ink);align-items:center}
+#p-queue>.h::after{content:"";order:1;flex:1;height:1px;background:var(--hair)}#p-queue>.h span:last-child{order:2;font:500 15px Anuphan,"Plex Thai",sans-serif;color:var(--mut)}
+/* เมนูล่างลอย */
+@media(max-width:899px){
+  .nav{left:12px;right:12px;bottom:calc(10px + var(--b));padding:6px;border-radius:calc(var(--rb) + 8px);box-shadow:0 16px 34px -10px rgba(var(--sh),.75),0 0 0 1px var(--hair)}
+  .nav::before{border-radius:calc(var(--rb) + 2px)}
+  #col{padding-bottom:calc(104px + var(--b))}#toasts{bottom:calc(98px + var(--b))}
+}
+.toast{border-radius:var(--rb);padding:12px 18px;border:1px solid rgba(255,255,255,.14)}
+h1{letter-spacing:0}
+/* ล็อกอิน */
+#login form{padding-top:0;overflow:hidden}#login .scene{height:150px;margin:0 -24px 20px;flex:none}#login form img{display:none}#login h1{margin-top:0}
+/* แผ่นเลือกธีมใช้ภาพจริง */
+.bgs i{height:92px}.bgs i .sc{position:absolute;left:0;top:0;width:100%;height:62%}
+.bgs i::after{height:42%;bottom:0;left:0;right:0;border-radius:0;box-shadow:none}.bgs i::before{bottom:13px;left:18%;width:64%;height:9px;border-radius:var(--tr)}
+.bgs .sh-c::after{left:0;right:0;top:auto;bottom:0;height:42%;border-radius:0}.bgs .sh-c::before{left:18%;width:64%;bottom:13px;height:9px}
+.bgs .sh-r .sc{display:none}
+/* จอหมอดู */
+#stage .big .sideart{display:none}
+#stage .big .av{border:4px solid var(--paper);box-shadow:0 0 0 2px var(--gold)}
+@media(min-width:760px) and (min-height:560px){
+  #stage .big.has{display:grid;grid-template-columns:minmax(0,1fr) clamp(210px,27vw,380px);grid-template-rows:1fr auto auto auto auto 1fr;column-gap:clamp(24px,4vw,64px)}
+  #stage .big.has>*{grid-column:1}#stage .big.has>.row{grid-row:2}#stage .big.has>.qq{grid-row:3}#stage .big.has>.xt{grid-row:4}#stage .big.has>.btn,#stage .big.has>p{grid-row:5}
+  #stage .big .sideart{display:flex;flex-direction:column;grid-column:2;grid-row:1/-1;align-self:center;aspect-ratio:5/8;background:var(--paper);border-radius:var(--rc);padding:12px;box-shadow:0 30px 60px -18px rgba(var(--sh),.7);transform:rotate(2.5deg);animation:float 7s ease-in-out infinite;max-height:100%}
+  .sideart .fr{flex:1;overflow:hidden;border-radius:calc(var(--rc) - 8px);border:2px solid var(--gold)}
+  .sideart b{font-family:var(--disp),Taviraj,"Plex Thai",serif;font-size:clamp(20px,2.4vw,32px);line-height:1.4;text-align:center;color:var(--pink0);padding:10px 4px 2px;font-weight:600}
+  @keyframes float{50%{transform:translateY(-10px) rotate(1.2deg)}}
+}
+@media(min-width:900px){
+  .now.has{padding:0 30px 28px}.now.has .scene{height:190px;margin:0 -30px}.now.has .av{width:104px;height:104px;font-size:40px}.now.has>.row{margin-top:-24px}
+  .now.empty.has .scene{height:260px}
+  .acct img{border-radius:10px}
+}
+#stage .big{padding:14px 16px}#stage .big .nm.cut{padding-top:.16em}
+#stage .big.has{overflow:visible auto;overflow-x:clip}
+@media(min-width:760px) and (min-height:560px){#stage .big .sideart{margin-right:14px}}
+
+/* ---------- พื้นการ์ดตามธีม ---------- */
+.now,.list,.card,.buy,#sheetIn,#login form,.nx div,#stage .big .sideart{background:var(--surf);border:1.5px solid var(--edge)}
+@media(min-width:1180px){[data-tab=queue] #p-chat{background:var(--surf)!important;border:1.5px solid var(--edge)}[data-tab=queue] #p-chat .list{border:0;background:none}}
+#sheetIn{border-bottom:0}
+.now.has .av{border-color:var(--paper)}
+.av{background:var(--paper2);color:var(--pink0)}
+.now.has .gimg,.now .gi{background:var(--paper2);box-shadow:0 0 0 1.5px var(--gold)}
+.tpl{background:var(--surf)}
+.btn.line{border-color:var(--gold);color:var(--pink0)}.btn.line:not(.now *){color:inherit}
+[data-bg=petal] .btn.line,[data-bg=sky] .btn.line,[data-bg=pearl] .btn.line,[data-bg=candle] .btn.line,[data-bg=ink] .btn.line{border-color:currentColor}
+.seg button.on{box-shadow:0 3px 8px -3px rgba(var(--sh),.5)}
+#stage .btn.pri,#sideLive .btn.pri{background:var(--acc);color:var(--onacc)}
+.sw input{background:rgba(120,95,95,.55)}
+.toast{background:var(--toast)}
+/* แพ็กเกจ: ไอคอนของขวัญในวงสีของแพ็กเกจ */
+.pki{width:50px;height:50px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--paper2);box-shadow:0 0 0 3px var(--pc);font-size:25px;line-height:1;overflow:hidden}
+.pki img,.pki .gi{width:36px;height:36px;object-fit:contain}
+#p-settings .it{padding:14px 16px;gap:16px}#p-settings .it>svg:last-child{color:var(--acc)}
+
+/* จอหมอดู: คำถามยาวเลื่อนได้โดยหัวไม่โดนตัด */
+#stage .big{justify-content:flex-start}
+#stage .big::before,#stage .big::after{content:"";margin:auto}
+@media(min-width:760px) and (min-height:560px){#stage .big.has::before,#stage .big.has::after{display:none}}
+#stage .qq.q2{font-size:clamp(25px,4.2vw,42px)}#stage .qq.q3{font-size:clamp(22px,3.2vw,34px)}
+#stage .big>.btn.pri{position:-webkit-sticky;position:sticky;bottom:0;z-index:3;flex:none}
+/* มือถือแนวนอน: เตี้ยมาก ให้เห็นคำถามกับปุ่มครบโดยไม่ต้องเลื่อน */
+@media(max-width:899px) and (max-height:520px){
+  .now.has .scene{display:none}
+  .now.has{padding:14px 20px 16px}.now.has>.row{margin-top:0}.now.has .av{width:56px;height:56px;font-size:24px}
+  .now.has{position:relative}.now.has .gimg,.now.has .gi{display:none}
+  .now.has>.row{padding-right:340px}.now.has .acts{position:absolute;top:16px;right:18px;width:330px;margin:0}
+  .now.has .qq{margin:10px 0 8px}
+  .nav{padding:4px;bottom:calc(6px + var(--b))}.nav button{flex-direction:row;justify-content:center;gap:8px;padding:8px 0;min-height:40px}
+  .nav::before{top:4px;left:4px;width:calc((100% - 8px)/4);height:40px}
+  .nav .badge{left:calc(50% - 26px);top:-3px}
+  #stage{padding:calc(6px + var(--t)) 18px calc(8px + var(--b))}
+  #stage .big{padding:4px 16px}#stage .big .av{width:48px;height:48px;font-size:20px}
+  #stage .nm{font-size:24px}#stage .qq{font-size:28px;line-height:1.4;margin:8px 0 12px}#stage .qq.q2{font-size:24px}#stage .qq.q3{font-size:20px}
+  #stage .btn.pri{min-height:50px;flex:none}
+  #stage .nx{padding-top:8px}#stage .nx div{padding:5px 14px}
+}
