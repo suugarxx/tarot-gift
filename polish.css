@@ -130,3 +130,12 @@ h1{letter-spacing:0}
 .gcost button{text-align:center}
 @media(max-width:899px){#sheet:not([hidden])~#toasts{top:calc(10px + env(safe-area-inset-top));bottom:auto}}
 @media(max-height:520px){.gtop{position:static}.gbot{padding-top:6px;padding-bottom:calc(6px + var(--b))}.gbot .btn{min-height:40px}}
+
+/* จอหมอดู: คนที่ส่งแล้วรอพิมพ์คำถาม และของขวัญล่าสุด */
+.vw{margin-bottom:12px}.vw b{font-weight:600}.vw .btn{width:100%;margin-top:12px}
+.sx{display:flex;flex:none;padding-top:8px}.sx>div{flex:1 1 0;min-width:0}.sx>div+div{margin-left:18px}.sx small{display:block;color:var(--mut);font-size:14px;margin-bottom:4px}
+.sx p{display:flex;overflow-x:auto}.sx span{display:flex;align-items:center;flex:none;background:var(--paper2);color:var(--ink);border-radius:20px;padding:4px 12px 4px 6px;font-size:15px}.sx span+span{margin-left:6px}.sx .gi{width:28px;height:28px;flex:none;object-fit:contain;margin-right:6px}.sx em.gi{font-style:normal;font-size:20px;line-height:28px;text-align:center}.sx b{font-weight:500;max-width:130px}.sx i{font-style:normal;margin-left:5px;color:var(--mut)}
+@media(max-width:699px) and (min-height:521px){.sx{display:block}.sx>div+div{margin:6px 0 0}}
+@media(max-height:520px){.sx{padding-top:4px}.sx small{display:none}.sx span{padding:2px 10px 2px 4px;font-size:14px}.sx .gi{width:22px;height:22px}}
+body[data-role=view] #toasts{top:calc(56px + env(safe-area-inset-top));bottom:auto}
+@media(max-height:520px){.sx>div{display:flex;align-items:center}.sx small{display:block;flex:none;margin:0 8px 0 0;font-size:12px}.sx p{min-width:0}}

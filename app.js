@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-const VERSION = 'v3.5';
+const VERSION = 'v3.6';
 const $ = s => document.querySelector(s);
 const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -48,10 +48,11 @@ let lock; async function awake() { try { if (cfg.awake && navigator.wakeLock && 
 let ws = null, want = false, retry = 0, demoT = null; const dbg = { types: {}, gift: null };
 const CLOSE = { 4404: 'ยังไม่ได้ไลฟ์ เริ่มไลฟ์ใน TikTok ก่อนแล้วกดใหม่', 4401: 'API key ไม่ถูกต้อง เช็กในตั้งค่า', 4403: 'API key นี้ไม่มีสิทธิ์', 4429: 'เชื่อมต่อพร้อมกันเกินโควตา ปิดเครื่องอื่นก่อน', 4005: 'ไลฟ์จบแล้ว', 4400: 'ชื่อ TikTok ไม่ถูกต้อง' };
 function setConn(st, text) { conn = { st, text }; render(); push(); if (sheetFn && !sheetEdit) drawSheet(); }
-function connect() {
+function connect(force) {
   const u = String(cfg.username || '').trim().replace(/^@/, ''); cfg.username = u;
   if (!u) { toast('ใส่ชื่อ TikTok ก่อน', 'bad'); return; }
   if (!cfg.key) { toast('ยังไม่ได้ใส่ Euler API key', 'bad'); go('settings'); return; }
+  if (force !== true && otherOn()) return sheet(() => head('มีอีกเครื่องต่อไลฟ์อยู่แล้ว', 'คิวทั้งหมดอยู่ที่เครื่องนั้น') + '<button class="do opt" data-a="view">' + ico('queue') + '<span class="grow">ดูคิวจากเครื่องนั้น<br><small>เห็นชื่อ ของขวัญ และคำถามเหมือนกัน กดตอบแล้วได้</small></span></button><button class="do opt" data-a="connect2">' + ico('chat') + '<span class="grow">ย้ายมาต่อไลฟ์ที่เครื่องนี้แทน<br><small>เริ่มคิวใหม่ คิวที่ค้างอยู่ไม่ย้ายมาด้วย</small></span></button>');
   halt(); want = true; retry = 0; store.set('tarot.v2.on', { t: Date.now() }); save(); cloudSave(); openWs();
 }
 function openWs() {
@@ -135,20 +136,31 @@ $('#loginForm').addEventListener('submit', async e => { e.preventDefault(); lg('
 $('#lgUp').onclick = async () => { const email = $('#lgEmail').value.trim(), password = $('#lgPass').value; if (!email || password.length < 6) return lg('ใส่อีเมล และรหัสผ่านอย่างน้อย 6 ตัว'); lg('กำลังสมัคร…', 1); const r = await sb.auth.signUp({ email, password }); if (r.error) return lg(thErr(r.error.message)); if (r.data.session) { lg(''); setMe(r.data.user); } else lg('สมัครแล้ว เปิดอีเมลเพื่อยืนยัน แล้วกลับมาเข้าสู่ระบบ', 1); };
 
 // ---------- 2 จอ ----------
-let room = null, roomSt = 'off', pushT, snap = null, viewer = 0, warned = 0; const DEV = Math.random().toString(36).slice(2, 8);
+let room = null, roomSt = 'off', pushT, snap = null, viewer = 0, warned = 0; let DEV = Math.random().toString(36).slice(2, 8); try { DEV = sessionStorage.getItem('tarot.dev') || DEV; sessionStorage.setItem('tarot.dev', DEV); } catch (e) {}      // รีเฟรชแล้วยังเป็นเครื่องเดิม
 const send = (event, payload) => { if (room && roomSt === 'SUBSCRIBED') room.send({ type: 'broadcast', event, payload }); };
-function push(now) { pushOv(); if (role !== 'main') return; clearTimeout(pushT); pushT = setTimeout(() => { const v = E.view(); v.total = v.line.length; v.line = v.line.slice(0, 6); delete v.wait; delete v.hold; send('v2snap', { dev: DEV, conn, v }); }, now ? 0 : 250); }
+const giftFeed = () => E.live.giftLog.slice(-10).reverse().map(r => { const u = E.live.users[r.uid] || { name: r.uid }, p = E.giftPkg(r.gift); return { k: r.t + '|' + r.uid + '|' + r.gift, t: r.t, name: u.name, gift: r.gift, n: r.n, image: gUrl(r.gift), pkg: p ? p.label : '' }; });
+// อีกเครื่องที่กำลังต่อไลฟ์อยู่ (บัญชีเดียวกัน)
+let other = null; const busy = c => c && (c.st === 'live' || c.st === 'connecting'), otherOn = () => !!(other && busy(other.conn) && Date.now() - other.at < 25000);
+// จอหมอดูฟังเครื่องที่ต่อไลฟ์อยู่เท่านั้น เครื่องว่างที่เปิดเว็บทิ้งไว้ต้องไม่มาทับคิว
+function takeSnap(p) {
+  if (snap && snap.dev !== p.dev && Date.now() - snap.at < (busy(snap.conn) && !busy(p.conn) ? 600000 : 25000) && (busy(snap.conn) || !busy(p.conn))) return;
+  const old = snap && snap.dev === p.dev && snap.v && snap.v.gifts; snap = p; snap.at = Date.now(); stage();
+  if (!old || !p.v.gifts) return; const last = old.length ? old[0].t : 0, seenK = {}; old.forEach(g => { seenK[g.k] = 1; });
+  const fresh = p.v.gifts.filter(g => g.pkg && g.t >= last && !seenK[g.k]); if (!fresh.length) return;
+  const g = fresh[0], sum = fresh.filter(x => x.name === g.name && x.gift === g.gift).reduce((a, x) => a + x.n, 0); ding(); toast(g.name + ' ส่ง ' + g.gift + (sum > 1 ? ' ×' + sum : '') + ' · ' + g.pkg, '', '', null, g.image); FX.wave(null, .7);
+}
+function push(now) { pushOv(); if (role !== 'main') return; clearTimeout(pushT); pushT = setTimeout(() => { const v = E.view(); v.total = v.line.length; v.line = v.line.slice(0, 6); v.waitN = v.wait.length; v.wait = v.wait.slice(-10).reverse().map(c => ({ name: c.name, avatar: c.avatar, pkg: c.pkg, color: c.color, gift: c.gift, image: c.image, left: c.left })); delete v.hold; v.gifts = giftFeed(); send('v2snap', { dev: DEV, conn, v }); }, now ? 0 : 250); }
 async function join() {
   leave(); try { await sb.realtime.setAuth(); } catch (e) {}
   if (!me) return;
   room = sb.channel('room:' + me.id, { config: { private: true, broadcast: { self: false } } });
-  room.on('broadcast', { event: 'v2snap' }, m => { if (role === 'view') { snap = m.payload; snap.at = Date.now(); stage(); } else if (m.payload.dev !== DEV && isOn() && m.payload.conn.st === 'live' && Date.now() - warned > 60000) { warned = Date.now(); toast('มีอีกเครื่องต่อไลฟ์เป็นเบื้องหลังอยู่ด้วย ให้เหลือเครื่องเดียว', 'bad'); } });
+  room.on('broadcast', { event: 'v2snap' }, m => { if (role === 'view') return takeSnap(m.payload); if (m.payload.dev !== DEV && busy(m.payload.conn)) { const was = otherOn(); other = { at: Date.now(), conn: m.payload.conn }; if (!was && !isOn()) render(); } if (m.payload.dev !== DEV && isOn() && m.payload.conn.st === 'live' && Date.now() - warned > 60000) { warned = Date.now(); toast('มีอีกเครื่องต่อไลฟ์เป็นเบื้องหลังอยู่ด้วย ให้เหลือเครื่องเดียว', 'bad'); } });
   room.on('broadcast', { event: 'v2hello' }, () => { if (role === 'main') { viewer = Date.now(); push(true); } });
   room.on('broadcast', { event: 'v2act' }, m => { if (role !== 'main') return; if (m.payload.k === 'done') act('done', m.payload.id, true); else if (m.payload.k === 'next') { E.buyNext(1); soon(); } });
-  room.subscribe(st => { roomSt = st; if (st === 'SUBSCRIBED') { if (role === 'view') send('v2hello', {}); else push(true); } if (role === 'view') stage(); });
+  room.subscribe(st => { roomSt = st; if (st === 'SUBSCRIBED') { if (role === 'view' || !isOn()) send('v2hello', {}); if (role !== 'view') push(true); } if (role === 'view') stage(); });
 }
 function leave() { if (room) sb.removeChannel(room); room = null; roomSt = 'off'; }
-setInterval(() => { if (role === 'view') { if (!snap || Date.now() - snap.at > 25000) send('v2hello', {}); } else push(); }, 8000);
+setInterval(() => { if (role === 'view') { if (!snap || Date.now() - snap.at > 25000) { send('v2hello', {}); stage(); } } else { push(); if (!isOn() && other && !otherOn()) { other = null; render(); } } }, 8000);
 function setRole(r) { role = r; document.body.dataset.role = r; same.stage = ''; try { localStorage.setItem('tarotGift.role', r); } catch (e) {} $('#stage').hidden = r !== 'view'; if (r === 'view') { halt(); stage(); send('v2hello', {}); awake(); } else { render(); resume(); push(true); } }
 
 // ---------- หน้าตา: พื้นหลัง + การเคลื่อนไหว (เก็บเฉพาะเครื่องนี้) ----------
@@ -200,7 +212,8 @@ function render() {
 }
 function queue(v) {
   let h = '';
-  if (!isOn()) h += '<div class="card" style="margin-bottom:16px"><label class="lb" for="un">ชื่อ TikTok ที่จะไลฟ์</label><div class="row"><input type="text" id="un" data-c="username" value="' + esc(cfg.username) + '" placeholder="เช่น tarot.diary19" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="btn pri" data-a="connect" style="flex:none">เชื่อมต่อ</button></div>' + (conn.st === 'error' ? '<p style="color:var(--red);margin-top:10px">' + esc(conn.text) + '</p>' : '<p class="mut" style="margin-top:10px;font-size:15px">เริ่มไลฟ์ใน TikTok ก่อน แล้วกดเชื่อมต่อ</p>') + '</div>';
+  if (!isOn() && otherOn()) h += '<div class="card vw"><b>มีเครื่องอื่นต่อไลฟ์อยู่แล้ว</b><p class="mut">ดูคิวจากเครื่องนั้นที่จอนี้ได้เลย เห็นชื่อ ของขวัญ และคำถามครบ</p><button class="btn pri" data-a="view">ดูคิวที่เครื่องนี้</button></div>';
+  if (!isOn()) h += '<div class="card" style="margin-bottom:16px"><label class="lb" for="un">ชื่อ TikTok ที่จะไลฟ์</label><div class="row"><input type="text" id="un" data-c="username" value="' + esc(cfg.username) + '" placeholder="เช่น tarot.diary19" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="btn pri" data-a="connect" style="flex:none">เชื่อมต่อ</button></div>' + (conn.st === 'error' ? '<p style="color:var(--red);margin-top:10px">' + esc(conn.text) + '</p>' : '<p class="mut" style="margin-top:10px;font-size:15px">เริ่มไลฟ์ใน TikTok ก่อน แล้วกดเชื่อมต่อ</p>') + (sb && me && !otherOn() ? '<button class="btn text" data-a="view" style="margin-top:4px">เป็นหมอดู? ใช้เครื่องนี้ดูคิวอย่างเดียว</button>' : '') + '</div>';
   const b = v.buy;
   if (b) {
     h += '<div class="buy"><i class="tb" style="transform:scaleX(' + Math.max(0, Math.min(1, b.left / b.total)).toFixed(3) + ')"></i><div class="row">' + av(b) + '<div class="grow"><b class="cut" style="display:block;font-weight:500">' + esc(b.name) + '</b><small>' + esc(b.pkg) + '</small></div><span class="cd" data-end="' + E.live.session.end + '" data-tt="' + b.total + '">' + mmss(b.left) + '</span><button class="ic" data-a="buymenu" aria-label="จัดการเวลา">' + ico('more') + '</button></div>'
@@ -345,7 +358,7 @@ function help() {
 
 // ---------- จอหมอดู ----------
 function stage() {
-  if (role !== 'view') return; const ok = roomSt === 'SUBSCRIBED', v = snap && snap.v; let h = '<div class="row ' + (ok && snap ? snap.conn.st : 'connecting') + '"><span class="dot"></span><span class="grow mut">' + (!me ? 'เข้าสู่ระบบก่อน' : !ok ? 'กำลังเชื่อมกับเครื่องเบื้องหลัง…' : !snap ? 'รอเครื่องเบื้องหลังเปิดแอป…' : esc(snap.conn.text)) + '</span><button class="btn text" data-a="main">ออกจากจอหมอดู</button></div>';
+  if (role !== 'view') return; const ok = roomSt === 'SUBSCRIBED', v = snap && snap.v; const gone = snap ? Date.now() - snap.at : 0, late = gone > 30000; let h = '<div class="row ' + (late ? 'error' : ok && snap ? snap.conn.st : 'connecting') + '"><span class="dot"></span><span class="grow mut">' + (!me ? 'เข้าสู่ระบบก่อน' : !ok ? 'กำลังเชื่อมกับเครื่องเบื้องหลัง…' : !snap ? 'รอเครื่องที่ต่อไลฟ์เปิดแอป…' : late ? 'เครื่องที่ต่อไลฟ์เงียบไป ' + Math.max(1, Math.round(gone / 60000)) + ' นาที เปิดแอปที่เครื่องนั้นไว้' : esc(snap.conn.text)) + '</span><button class="btn text" data-a="main">ออกจากจอหมอดู</button></div>';
   if (!v) { same.stage = ''; $('#stage').innerHTML = h + '<div class="big empty"><h2>จอหมอดู</h2>คำถามจะขึ้นตรงนี้</div>'; return; }
   const b = v.buy, end = b && snap.at + b.left; let c, btn;
   if (b && b.top) { c = { name: b.name, avatar: b.avatar, pkg: b.pkg + ' ข้อ ' + (b.i + 1), color: b.color, q: b.q }; btn = '<button class="btn pri" data-a="vnext">ตอบแล้ว ข้อถัดไป</button>'; }
@@ -353,6 +366,8 @@ function stage() {
   if (b) h += '<div class="buy" style="margin:12px 0 0"><div class="row"><span class="grow cut">' + esc(b.name) + ' · ' + esc(b.pkg) + (b.top ? '' : b.q ? ' · มีคำถามรอ ' + (b.n - b.i) : '') + '</span><span class="cd" data-end="' + end + '">' + mmss(end - Date.now()) + '</span></div></div>';
   h += c ? '<div class="big' + HAS() + '" data-k="' + (c.id || 'buy' + b.i) + '">' + (window.SCENE ? '<div class="sideart" aria-hidden="true"><div class="fr">' + SCENE.scene(look.bg, 's') + '</div><b class="cut">' + esc(c.pkg) + '</b></div>' : '') + '<div class="row">' + av(c) + '<div class="grow"><div class="nm cut">' + esc(c.name) + '</div>' + pk(c) + ' ' + slip(c) + '</div></div><div class="qq' + ((c.q || '').length > 130 ? ' q3' : (c.q || '').length > 60 ? ' q2' : '') + '">' + (c.q ? esc(c.q) : '<span class="mut">ยังไม่ได้พิมพ์คำถาม</span>') + '</div>' + (EX && EX.on.timer ? '<div class="xt" style="margin:-6px 0 16px"><span>คนนี้ใช้ไป <b class="tm"></b></span></div>' : '') + btn + '</div>' : '<div class="big empty"><h2>ยังไม่มีคิว</h2></div>';
   const nx = (b && b.top && v.now ? [v.now] : []).concat(v.line); if (nx.length) h += '<div class="nx">' + nx.slice(0, 6).map((x, i) => '<div><b class="cut" style="display:block;font-weight:500">' + (i + 1) + '. ' + esc(x.name) + '</b>' + pk(x) + '</div>').join('') + '</div>';
+  const wt = v.wait || [], gf = v.gifts || [];
+  if (wt.length || gf.length) h += '<div class="sx">' + (wt.length ? '<div><small>ส่งแล้ว รอพิมพ์คำถาม' + (v.waitN > 1 ? ' ' + v.waitN + ' คน' : '') + '</small><p>' + wt.map(x => '<span>' + (x.gift ? gImg(x.gift, x.image) : pkGift(cfg.pkgs.find(p => p.label === x.pkg))) + '<b class="cut">' + esc(x.name) + '</b></span>').join('') + '</p></div>' : '') + (gf.length ? '<div><small>ของขวัญล่าสุด</small><p>' + gf.map(x => '<span>' + gImg(x.gift, x.image) + '<b class="cut">' + esc(x.name) + '</b>' + (x.n > 1 ? '<i>×' + x.n + '</i>' : '') + '</span>').join('') + '</p></div>' : '') + '</div>';
   ex2('seen', c ? c.id || 'buy' + b.i : null, c && c.name, c && c.q); redraw('stage', h, () => { FX.swap($('#stage'), h); ex('tick'); });
 }
 
@@ -387,12 +402,12 @@ const A = {
   pkg: d => editPkg(+d.v), newpkg: () => sheet(() => head('เพิ่มแพ็กเกจ', 'ลูกค้าเข้าคิวแพ็กเกจนี้ด้วยวิธีไหน') + [['gift', gImg('Heart Me', '', 'gi'), 'ส่งของขวัญ', 'เลือกของขวัญจากรูป ตั้งชื่อและสีเองได้'], ['text', '<em class="gi">💚</em>', 'พิมพ์คำในแชท', 'เช่น โอนทาง LINE แล้วพิมพ์ 💚'], ['buy', gImg('Relaxed Goose', '', 'gi'), 'เหมาไลฟ์ จับเวลา', 'ส่งของขวัญชิ้นใหญ่ แล้วจับเวลาให้']].map(o => '<button class="do opt" data-a="newpkg2" data-v="' + o[0] + '">' + o[1] + '<span class="grow">' + o[2] + '<br><small>' + o[3] + '</small></span>' + ico('chev') + '</button>').join('')),
   newpkg2: d => { if (d.v !== 'text') return giftPick(-1, d.v === 'buy'); cfg.pkgs.push({ id: Queue.rid(), kind: 'text', match: '', label: 'โอน LINE', color: Queue.PALETTE[cfg.pkgs.length % 7], jump: false, minutes: 0 }); cloudSave(); editPkg(cfg.pkgs.length - 1); },
   gpick: d => giftPick(+d.id), gmore: () => { gp.n += 120; gridDraw(); }, gcost: (d, el) => { gp.c = d.v; gp.n = 60; Array.from(el.parentNode.children).forEach(b => { b.className = b === el ? 'on' : ''; b.setAttribute('aria-pressed', b === el); }); gridDraw(); $('#sheetIn').scrollTop = 0; },
-  gtap: d => { const n = d.v, o = cfg.pkgs.find((p, k) => p.kind === 'gift' && k !== gp.i && Queue.names(p.match).some(x => low(x) === low(n))); if (o) return toast(esc(n) + ' ใช้อยู่ใน ' + esc(o.label) + ' ถ้าจะย้าย ให้เอาออกจากแพ็กเกจนั้นก่อน'); if (inSel(n)) gp.sel = gp.sel.filter(x => low(x) !== low(n)); else gp.sel.push(n); const hit = Array.from(document.querySelectorAll('#ggrid .gc')).filter(b => b.dataset.v === n)[0]; if (hit) { hit.classList.toggle('on', inSel(n)); hit.setAttribute('aria-pressed', inSel(n)); $('#gbot').innerHTML = giftBar(); } else { gp.top = null; gp.q = ''; $('#gq').value = ''; gridDraw(); } },
+  gtap: d => { const n = d.v, o = cfg.pkgs.find((p, k) => p.kind === 'gift' && k !== gp.i && Queue.names(p.match).some(x => low(x) === low(n))); if (o) return toast(n + ' ใช้อยู่ใน ' + o.label + ' ถ้าจะย้าย ให้เอาออกจากแพ็กเกจนั้นก่อน'); if (inSel(n)) gp.sel = gp.sel.filter(x => low(x) !== low(n)); else gp.sel.push(n); const hit = Array.from(document.querySelectorAll('#ggrid .gc')).filter(b => b.dataset.v === n)[0]; if (hit) { hit.classList.toggle('on', inSel(n)); hit.setAttribute('aria-pressed', inSel(n)); $('#gbot').innerHTML = giftBar(); } else { gp.top = null; gp.q = ''; $('#gq').value = ''; gridDraw(); } },
   gok: () => { if (!gp || !gp.sel.length) return; let i = gp.i; if (i < 0) { cfg.pkgs.push({ id: Queue.rid(), kind: 'gift', match: '', label: gp.buy ? 'เหมาไลฟ์' : gp.sel[0].slice(0, 40), color: Queue.PALETTE[cfg.pkgs.length % 7], jump: gp.buy, minutes: gp.buy ? 30 : 0 }); i = cfg.pkgs.length - 1; } setMatch(cfg.pkgs[i], gp.sel); gp = null; cloudSave(); editPkg(i); },
   gdrop: d => { const p = cfg.pkgs[+d.id]; setMatch(p, Queue.names(p.match).filter(x => x !== d.v)); cloudSave(); drawSheet(); },
   pmove: d => { const i = +d.id, j = i + +d.v; if (!cfg.pkgs[j]) return; const p = cfg.pkgs[i]; cfg.pkgs[i] = cfg.pkgs[j]; cfg.pkgs[j] = p; cloudSave(); const y = $('#sheetIn').scrollTop; editPkg(j); $('#sheetIn').scrollTop = y; },
   color: d => { cfg.pkgs[+d.id].color = d.v; cloudSave(); drawSheet(); }, delpkg: (d, el) => { if (!sure(el, 'แตะอีกครั้งเพื่อลบ')) return; cfg.pkgs.splice(+d.id, 1); cloudSave(); shut(); },
-  view: () => { if (!me) return toast('เข้าสู่ระบบก่อน', 'bad'); setRole('view'); }, main: () => setRole('main'), vdone: (d, el) => { el.disabled = true; same.stage = ''; FX.wave(el); FX.burst(el, 24); send('v2act', { k: 'done', id: d.id }); }, vnext: (d, el) => { el.disabled = true; same.stage = ''; FX.wave(el); send('v2act', { k: 'next' }); },
+  view: () => { if (!me) return toast('เข้าสู่ระบบก่อน', 'bad'); shut(); setRole('view'); }, connect2: () => { shut(); connect(true); }, main: () => setRole('main'), vdone: (d, el) => { el.disabled = true; same.stage = ''; FX.wave(el); FX.burst(el, 24); send('v2act', { k: 'done', id: d.id }); }, vnext: (d, el) => { el.disabled = true; same.stage = ''; FX.wave(el); send('v2act', { k: 'next' }); },
   bg: (d, el) => { if (look.bg === d.v) return; FX.theme(el, () => { look.bg = d.v; store.set('tarot.v2.look', look); applyLook(); document.querySelectorAll('.bgs button').forEach(b => { const on = b.dataset.v === d.v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); same.queue = same.stage = ''; loginArt(); if (role === 'view') stage(); else render(); }); },
   themes: () => sheet(() => head('ธีม', 'เปลี่ยนเฉพาะเครื่องนี้') + themePick(), true),
   sum: () => sheet(() => head('สรุปไลฟ์นี้') + EX.sumHtml() + '<button class="btn pri" data-a="sumcopy" style="width:100%;margin-top:16px">คัดลอกสรุป</button>', true), sumcopy: () => copy(EX.sumText()),
