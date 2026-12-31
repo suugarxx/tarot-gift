@@ -1,0 +1,98 @@
+/* เบราว์เซอร์ใน TikTok LIVE Studio ค่อนข้างเก่า: เลี่ยง CSS ใหม่ๆ (ไม่ใช้ gap ใน flex, inset, backdrop-filter, aspect-ratio) */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:transparent;overflow:hidden;height:100%}
+body{font-family:Lexend,"Plex Thai",sans-serif;-webkit-font-smoothing:antialiased}
+#fit{position:absolute;left:0;top:0;transform-origin:0 0}
+#ov{position:relative}
+.row{display:flex;align-items:center}
+.grow{flex:1;min-width:0}
+.cut{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-top:.12em;margin-top:-.12em}
+.av{border-radius:50%;object-fit:cover;flex:none;display:flex;align-items:center;justify-content:center;font-weight:600;background:var(--soft);color:var(--ink);overflow:hidden}
+.tag{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:12px;flex:none}
+
+/* ---------- แบบตั้ง ---------- */
+.stack{width:640px;padding:20px;color:var(--ink)}
+.stack .box{background:var(--bg);border-radius:32px;overflow:hidden;box-shadow:0 14px 34px rgba(4,8,30,.28)}
+.stack .now{padding:32px 32px 28px;position:relative}
+.stack .lbl{font-size:24px;line-height:1.4;color:var(--mut)}
+.stack .now .av{width:104px;height:104px;font-size:44px;margin-right:24px}
+.stack .now .nm{font-size:50px;font-weight:600;line-height:1.35}
+.stack .now .pk{font-size:26px;color:var(--mut);line-height:1.4}
+.stack .cd{font-size:56px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--acc);line-height:1.2;margin-top:10px}
+.stack .next{padding:22px 32px 26px;background:var(--bg2)}
+.stack .q{display:flex;align-items:center;padding:11px 0;font-size:31px;line-height:1.4}
+.stack .q b{width:46px;font-weight:500;color:var(--mut);font-size:26px;flex:none}
+.stack .q .p{font-size:22px;color:var(--mut);margin-left:16px;flex:none;max-width:210px}
+.stack .menu{padding:24px 32px 26px;background:var(--bg3)}
+.stack .m{display:flex;align-items:center;padding:9px 0;font-size:27px;line-height:1.35}
+.stack .m img,.stack .m i{width:54px;height:54px;object-fit:contain;margin-right:18px;flex:none;font-style:normal;font-size:38px;text-align:center;line-height:54px}
+.stack .m small{display:block;font-size:22px;color:var(--mut)}
+.stack .how{padding:18px 32px;font-size:25px;line-height:1.45;text-align:center;background:var(--acc);color:var(--on);font-weight:500}
+
+.t-navy{--bg:#111b41;--bg2:#1a2656;--bg3:#111b41;--soft:#2f3e7c;--ink:#fff;--mut:#aebbec;--acc:#7ea2ff;--on:#0b1233}
+.t-navy .now{border-bottom:6px solid #6be39b}
+.t-pastel{--bg:#fffaff;--bg2:#f4e9ff;--bg3:#fffaff;--soft:#ffd9ec;--ink:#4b2d73;--mut:#8a6cb0;--acc:#ff8dbf;--on:#4a1238}
+.t-pastel .box{border:5px solid #dcc3ff}
+.t-pastel .now{background:#ffe3f1}
+.t-clear{--bg:transparent;--bg2:transparent;--bg3:transparent;--soft:rgba(12,16,40,.55);--ink:#fff;--mut:#f0f2ff;--acc:#ffe27a;--on:#1d1700}
+.t-clear .box{box-shadow:none;border-radius:0;overflow:visible}
+.t-clear .now,.t-clear .next,.t-clear .menu{padding:12px 20px;text-shadow:0 0 6px rgba(0,0,0,.95),0 2px 5px rgba(0,0,0,.95),0 0 18px rgba(0,0,0,.6)}
+.t-clear .how{border-radius:22px;margin-top:12px;text-shadow:none}
+
+/* ไพ่ทาโรต์ */
+.t-tarot{--bg:#f8ecd2;--bg2:#2b1646;--bg3:#2b1646;--soft:#e4cd9a;--ink:#3a2054;--mut:#7d5f3e;--acc:#d9ac4e;--on:#2b1646}
+.t-tarot .box{background:#2b1646;border:3px solid #d9ac4e;border-radius:36px}
+.t-tarot .now{width:404px;margin:32px auto 26px;padding:18px;background:#f8ecd2;border-radius:26px;text-align:center}
+.t-tarot .face{border:3px solid #b98a35;border-radius:16px;padding:16px 14px 18px}
+.t-tarot .art{display:block;width:100%;height:auto;margin:10px 0 12px;border-radius:120px 120px 10px 10px}
+.t-tarot .now .nm{font-size:42px}
+.t-tarot .now .pk{font-size:23px}
+.t-tarot .now .cd{color:#8a2f5d;font-size:46px}
+.t-tarot .next,.t-tarot .menu{color:#fdf3dc;border-top:2px solid rgba(217,172,78,.45)}
+.t-tarot .next .lbl,.t-tarot .menu .lbl,.t-tarot .q b,.t-tarot .q .p,.t-tarot .m small{color:#d8bf8d}
+
+/* ---------- แถบยาว ---------- */
+.bar{width:1080px;height:200px;padding:16px;--ink:#fff;--mut:#b7c3f0;--soft:#2f3e7c;--acc:#7ea2ff;color:#fff}
+.bar .in{display:flex;height:168px;border-radius:28px;overflow:hidden;background:#111b41;box-shadow:0 10px 26px rgba(4,8,30,.3)}
+.bar .now{width:500px;background:#6d8dff;color:#0b1233;padding:0 28px;display:flex;align-items:center;flex:none}
+.bar .now .av{width:104px;height:104px;font-size:42px;margin-right:22px;background:#c8d4ff;color:#0b1233}
+.bar .now .lbl{font-size:23px;line-height:1.35}
+.bar .now .nm{font-size:42px;font-weight:600;line-height:1.35}
+.bar .now .cd{font-size:32px;font-weight:600;font-variant-numeric:tabular-nums}
+.bar .side{flex:1;min-width:0;padding:0 28px;display:flex;flex-direction:column;justify-content:center}
+.bar .side .lbl{font-size:22px;color:var(--mut);line-height:1.4}
+.bar .side .ln{font-size:31px;line-height:1.45;display:flex;overflow:hidden;white-space:nowrap}
+.bar .side .ln span{margin-right:26px;flex:none;max-width:260px}
+.bar .side .ln b{font-weight:500;color:var(--mut);margin-right:8px}
+.bar .side .m{display:flex;align-items:center;font-size:29px;line-height:1.4}
+.bar .side .m img{width:64px;height:64px;object-fit:contain;margin-right:16px;flex:none}
+.bar .side .m small{display:block;font-size:23px;color:var(--mut)}
+
+/* ---------- มินิ ---------- */
+.mini{width:620px;height:180px;padding:14px;--ink:#111b41;--mut:#5d6a99;--soft:#dbe3ff;--acc:#5b7cff;color:var(--ink)}
+.mini .in{display:flex;align-items:center;height:152px;border-radius:76px;background:#fff;padding:0 40px 0 22px;box-shadow:0 10px 26px rgba(4,8,30,.28)}
+.mini .av{width:108px;height:108px;font-size:42px;margin-right:22px}
+.mini .lbl{font-size:23px;color:var(--mut);line-height:1.4}
+.mini .nm{font-size:40px;font-weight:600;line-height:1.35}
+.mini .m img{width:96px;height:96px;object-fit:contain;margin-right:20px;flex:none}
+.mini .cd{color:var(--acc);font-weight:600;font-variant-numeric:tabular-nums}
+
+/* ---------- ป้าย "ถึงคิวแล้ว" ---------- */
+.call{position:absolute;left:20px;right:20px;top:20px;border-radius:32px;padding:44px 32px;text-align:center;background:#6be39b;color:#062a17;animation:callin .5s cubic-bezier(.2,1.2,.4,1);box-shadow:0 14px 34px rgba(4,8,30,.35);z-index:5;min-height:250px;display:flex;flex-direction:column;justify-content:center}
+.call .a{font-size:34px;line-height:1.4;font-weight:500}
+.call .b{font-size:62px;line-height:1.35;font-weight:600}
+.call .c{font-size:27px;line-height:1.4}
+.t-pastel .call{background:#ff8dbf;color:#45102f}
+.t-tarot .call{background:#d9ac4e;color:#2b1646}
+.t-clear .call{background:#ffe27a;color:#1d1700}
+.bar .call,.mini .call{left:16px;right:16px;top:16px;bottom:16px;padding:0 32px;border-radius:28px;min-height:0}
+.bar .call .a{font-size:27px}.bar .call .b{font-size:54px}.bar .call .c{display:none}
+.mini .call{border-radius:76px;left:14px;right:14px;top:14px;bottom:14px}
+.mini .call .a{font-size:24px}.mini .call .b{font-size:42px}.mini .call .c{display:none}
+@keyframes callin{from{transform:scale(.86);opacity:0}}
+.swap{animation:swap .45s ease-out}
+@keyframes swap{from{opacity:0;transform:translateY(14px)}}
+
+/* จอวางหน้ากล้อง */
+body.screen{background:#0b1233}
+body.screen.s-pastel{background:#efe0ff}body.screen.s-tarot{background:#1c0d30}
