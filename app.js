@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-const VERSION = 'v3.4';
+const VERSION = 'v3.5';
 const $ = s => document.querySelector(s);
 const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -170,7 +170,9 @@ const av = p => { const c = esc(Array.from(String(p.name || '?').trim().replace(
 document.addEventListener('error', e => { const el = e.target; if (el.tagName === 'IMG' && el.dataset.c) { const d = document.createElement('span'); d.className = 'av'; d.textContent = el.dataset.c; el.replaceWith(d); } }, true);
 // รูปของขวัญ: ใช้รูปที่ TikTok ส่งมาก่อน ถ้ายังไม่เคยได้ใช้รูปที่เก็บไว้ในแอป แล้วค่อยเป็นไอคอนวาด
 const GPIC = { 'heart me': 'heart-me', doughnut: 'doughnut', 'hand heart': 'hand-heart', 'hand hearts': 'hand-heart', 'glitter bow': 'glitter-bow', 'relaxed goose': 'relaxed-goose', rose: 'rose' };
-const gLocal = n => { const k = GPIC[String(n || '').trim().toLowerCase()]; return k ? new URL('gifts/' + k + '.webp', location.href).href : ''; };
+const GCAT = {}; (window.GIFTCAT || []).forEach(g => { GCAT[g[1].toLowerCase()] = g; });
+const gFile = id => (window.GIFTDATA && GIFTDATA[id]) || new URL('gifts/i/' + id + '.webp', location.href).href;      // GIFTDATA มีเฉพาะหน้าตัวอย่าง
+const gLocal = n => { const x = String(n || '').trim().toLowerCase(), k = GPIC[x], g = GCAT[x]; return k ? new URL('gifts/' + k + '.webp', location.href).href : g ? gFile(g[0]) : ''; };
 const gUrl = (n, im) => im || (E.live.gifts[n] || {}).image || (cfg.pkgs.find(p => p.image && Queue.names(p.match)[0] === n) || {}).image || gLocal(n);
 const gDraw = n => (window.SCENE ? SCENE.gift(n, 'var(--acc)', 'var(--paper2)') : '');
 const gImg = (n, im, cls) => { const u = gUrl(n, im); return u ? '<img class="' + (cls || 'gi') + '" src="' + esc(u) + '" data-g="' + esc(n) + '" alt="' + esc(n) + '" referrerpolicy="no-referrer">' : gDraw(n); };
@@ -296,16 +298,47 @@ function openTicket(id) {
   });
 }
 function choosePkg(title, sub, a, id, opts) { return head(title, sub) + opts.map(o => '<button class="do" data-a="' + a + '" data-id="' + esc(id) + '" data-v="' + o[0] + '">' + (pkGift(cfg.pkgs.find(p => p.id === o[0])) || '<i class="tag" style="background:' + esc(o[2]) + '"></i>') + '<span class="grow">' + esc(o[1]) + '</span>' + (o[3] ? '<small>' + o[3] + '</small>' : '') + '</button>').join(''); }
+const coinTx = n => { const g = GCAT[String(n).trim().toLowerCase()], l = E.live.gifts[n], c = (l && l.coins) || (g && g[2]); return c ? Number(c).toLocaleString('en-US') + ' เหรียญ' : ''; };
 function editPkg(i) {
   sheet(() => {
-    const p = cfg.pkgs[i]; if (!p) return ''; const known = Object.keys(E.live.gifts);
-    return head('แพ็กเกจ') + '<label class="lb" for="e1">ชื่อที่ลูกค้าเห็น</label><input type="text" id="e1" data-p="' + i + '.label" value="' + esc(p.label) + '" maxlength="40"><label class="lb" for="e2">' + (p.kind === 'text' ? 'คำหรืออิโมจิที่พิมพ์ในแชท' : 'ชื่อของขวัญภาษาอังกฤษ (หลายชิ้นคั่นด้วย ,)') + '</label><input type="text" id="e2" data-p="' + i + '.match" value="' + esc(p.match) + '" list="gl" autocapitalize="off"><datalist id="gl">' + known.map(g => '<option value="' + esc(g) + '">').join('') + '</datalist>'
-      + '<label class="lb">สี</label><div class="cols">' + Queue.PALETTE.concat(Queue.PALETTE.indexOf(p.color) < 0 ? [p.color] : []).map(c => '<button class="colr ' + (p.color === c ? 'on' : '') + '" style="background:' + esc(c) + '" data-a="color" data-id="' + i + '" data-v="' + esc(c) + '" aria-label="สี"></button>').join('') + '</div>'
+    const p = cfg.pkgs[i]; if (!p) return ''; const text = p.kind === 'text', gs = text ? [] : Queue.names(p.match), own = Queue.PALETTE.indexOf(p.color) < 0;
+    return head('ปรับแพ็กเกจ') + '<div class="pvw">' + pkIcon(p) + '<span class="grow"><small>ลูกค้าจะเห็นแบบนี้</small><b class="cut" id="pvl">' + esc(p.label) + '</b></span></div>'
+      + (text ? '<label class="lb" for="e2">คำหรืออิโมจิที่พิมพ์ในแชท</label><input type="text" id="e2" data-p="' + i + '.match" value="' + esc(p.match) + '" placeholder="เช่น 💚" autocapitalize="off">'
+        : '<div class="lb">ของขวัญของแพ็กเกจนี้</div>' + gs.map(g => '<div class="gsel">' + gImg(g, '', 'gi') + '<span class="grow"><b class="cut">' + esc(g) + '</b><small>' + coinTx(g) + '</small></span><button class="ic" data-a="gdrop" data-id="' + i + '" data-v="' + esc(g) + '" aria-label="เอา ' + esc(g) + ' ออก">' + ico('x') + '</button></div>').join('') + '<button class="btn" data-a="gpick" data-id="' + i + '" style="width:100%">' + (gs.length ? 'เปลี่ยนหรือเพิ่มของขวัญ' : 'เลือกของขวัญ') + '</button>')
+      + '<label class="lb" for="e1">ชื่อที่ลูกค้าเห็น</label><input type="text" id="e1" data-p="' + i + '.label" value="' + esc(p.label) + '" maxlength="40">'
+      + '<div class="lb">สี</div><div class="cols">' + Queue.PALETTE.map(c => '<button class="colr ' + (p.color === c ? 'on' : '') + '" style="background:' + esc(c) + '" data-a="color" data-id="' + i + '" data-v="' + esc(c) + '" aria-label="สี"></button>').join('') + '<label class="colr own ' + (own ? 'on' : '') + '"' + (own ? ' style="background:' + esc(p.color) + '"' : '') + '><input type="color" data-p="' + i + '.color" value="' + esc(/^#[0-9a-f]{6}$/i.test(p.color) ? p.color : '#8fa8ff') + '" aria-label="เลือกสีเอง"></label></div>'
       + '<label class="sw" style="margin-top:8px"><span class="grow">ลัดคิว<br><small>ต่อจากคนที่กำลังตอบทันที</small></span><input type="checkbox" data-p="' + i + '.jump"' + (p.jump ? ' checked' : '') + '></label><label class="sw"><span class="grow">โชว์ในเมนูบน overlay</span><input type="checkbox" data-p="' + i + '.showMenu"' + (p.hideMenu ? '' : ' checked') + '></label>'
-      + (p.kind === 'gift' ? '<label class="lb" for="e3">เหมาไลฟ์ จับเวลากี่นาที (0 = ไม่ใช่เหมา)</label><input type="number" id="e3" min="0" max="600" inputmode="numeric" data-p="' + i + '.minutes" value="' + (p.minutes || 0) + '">' : '')
+      + (text ? '' : '<label class="lb" for="e3">เหมาไลฟ์ จับเวลากี่นาที (0 = ไม่ใช่เหมา)</label><input type="number" id="e3" min="0" max="600" inputmode="numeric" data-p="' + i + '.minutes" value="' + (p.minutes || 0) + '">')
+      + '<div class="lb">ลำดับในเมนู (' + (i + 1) + ' จาก ' + cfg.pkgs.length + ')</div><div class="mv"><button class="btn" data-a="pmove" data-id="' + i + '" data-v="-1"' + (i ? '' : ' disabled') + '>ขึ้น</button><button class="btn" data-a="pmove" data-id="' + i + '" data-v="1"' + (i < cfg.pkgs.length - 1 ? '' : ' disabled') + '>ลง</button></div>'
       + '<hr><button class="do red" data-a="delpkg" data-id="' + i + '">' + ico('x') + '<span>ลบแพ็กเกจนี้</span></button><button class="btn pri" data-a="shut" style="width:100%;margin-top:8px">เสร็จแล้ว</button>';
   }, true);
 }
+// ---------- เลือกของขวัญจากรูป ----------
+let gp = null;      // { i: แพ็กเกจที่แก้ (-1 = สร้างใหม่), buy, sel: [ชื่อ], q, c: ช่วงราคา, n: จำนวนที่โชว์ }
+const GCOST = [['', 'ทุกราคา'], ['1-9', '1-9'], ['10-99', '10-99'], ['100-499', '100-499'], ['500-', '500+']];
+const low = x => String(x).trim().toLowerCase(), inSel = n => gp.sel.some(x => low(x) === low(n));
+const setMatch = (p, sel) => { const a = Queue.names(p.match)[0]; p.match = sel.join(', '); if (a !== sel[0]) delete p.image; };
+function giftPick(i, buy) {
+  gp = { i, buy, sel: i < 0 ? [] : Queue.names(cfg.pkgs[i].match), q: '', c: '', n: 60 };
+  sheet(() => '<div class="gtop">' + head('เลือกของขวัญ', 'เลือกได้มากกว่า 1 ชิ้น แตะซ้ำเพื่อเอาออก') + '<input type="search" id="gq" value="' + esc(gp.q) + '" placeholder="ค้นชื่อ เช่น Rose, Heart" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" aria-label="ค้นชื่อของขวัญ"><div class="gcost">' + GCOST.map(c => '<button data-a="gcost" data-v="' + c[0] + '" class="' + (gp.c === c[0] ? 'on' : '') + '" aria-pressed="' + (gp.c === c[0]) + '">' + c[1] + '</button>').join('') + '</div></div><div id="ggrid">' + giftGrid() + '</div><div class="gbot" id="gbot">' + giftBar() + '</div>', true);
+}
+function giftGrid() {
+  const q = low(gp.q), r = gp.c.split('-'), used = {}, seen = {};
+  cfg.pkgs.forEach((p, k) => { if (p.kind === 'gift' && k !== gp.i) Queue.names(p.match).forEach(n => { used[low(n)] = p.label; }); });
+  const ok = (n, c) => (!q || low(n).indexOf(q) >= 0) && (!gp.c || (c >= +r[0] && (!r[1] || c <= +r[1])));
+  const cell = (n, c) => { seen[low(n)] = 1; const u = used[low(n)], on = inSel(n), im = gUrl(n); return '<button class="gc' + (on ? ' on' : '') + (u ? ' used' : '') + '" data-a="gtap" data-v="' + esc(n) + '" aria-pressed="' + on + '">' + (im ? '<img src="' + esc(im) + '" data-g="' + esc(n) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">' : gDraw(n)) + '<b>' + esc(n) + '</b><small>' + (u ? 'ใช้ใน ' + esc(u) : c ? Number(c).toLocaleString('en-US') + ' เหรียญ' : '') + '</small></button>'; };
+  const cost = n => { const l = E.live.gifts[n], g = GCAT[low(n)]; return (l && l.coins) || (g ? g[2] : 0); };
+  const top = gp.top || (gp.top = gp.sel.concat(Object.keys(E.live.gifts).sort((a, b) => (E.live.gifts[b].n || 0) - (E.live.gifts[a].n || 0)).filter(n => !inSel(n)).slice(0, 12)));
+  const a = top.filter(n => ok(n, cost(n))).map(n => cell(n, cost(n)));
+  const all = (window.GIFTCAT || []).filter(g => !seen[low(g[1])] && ok(g[1], g[2])); if (gp.c || q) all.sort((x, y) => (q ? (low(y[1]).indexOf(q) === 0) - (low(x[1]).indexOf(q) === 0) : 0) || (gp.c ? x[2] - y[2] : 0));
+  const exact = q && (GCAT[q] || top.some(n => low(n) === q)), nm = gp.q.replace(/,/g, ' ').trim();
+  return (a.length ? '<div class="gh">เลือกไว้และที่ได้ในไลฟ์</div><div class="gg">' + a.join('') + '</div>' : '')
+    + (all.length ? '<div class="gh">' + (q || gp.c ? 'เจอ ' + all.length + ' ชิ้น' : 'ของขวัญใน TikTok ไทย') + '</div><div class="gg">' + all.slice(0, gp.n).map(g => cell(g[1], g[2])).join('') + '</div>' + (all.length > gp.n ? '<button class="btn" data-a="gmore" style="width:100%;margin-top:12px">ดูเพิ่ม (อีก ' + (all.length - gp.n) + ')</button>' : '') : '')
+    + (!a.length && !all.length ? '<p class="mut" style="padding:20px 0 4px;text-align:center">ไม่เจอในรายการ</p>' : '')
+    + (nm && !exact ? '<button class="btn" data-a="gtap" data-v="' + esc(nm) + '" style="width:100%;margin-top:12px">ใช้ชื่อ “' + esc(nm) + '” ตามที่พิมพ์</button>' : '');
+}
+const giftBar = () => (gp.sel.length ? '<div class="gch">' + gp.sel.map(n => gImg(n, '', 'gi')).join('') + '</div>' : '') + '<button class="btn pri grow" data-a="gok"' + (gp.sel.length ? '' : ' disabled') + '>' + (gp.sel.length > 1 ? 'ใช้ ' + gp.sel.length + ' ชิ้นนี้' : gp.sel.length ? 'ใช้ ' + esc(gp.sel[0]) : 'แตะรูปเพื่อเลือก') + '</button>';
+const gridDraw = () => { const g = $('#ggrid'); if (g && gp) { g.innerHTML = giftGrid(); $('#gbot').innerHTML = giftBar(); } };
 function help() {
   sheet(() => head('วิธีใช้') + '<ol class="steps"><li>เริ่มไลฟ์ใน TikTok แล้วกด <b>เชื่อมต่อ</b></li><li>คนส่งของขวัญแล้วพิมพ์คำถาม จะเข้าคิวเอง การ์ดใหญ่คือคนที่ต้องตอบตอนนี้</li><li>ตอบเสร็จกด <b>ตอบแล้ว</b> กดผิดกด <b>เลิกทำ</b> ได้</li><li>คำถามไม่ตรงของขวัญ กด <b>พักไว้</b> พอเขาพิมพ์ใหม่จะกลับมาต่อคิวเอง</li><li>แตะชื่อใครก็ได้ เพื่อเลื่อนลำดับ เลือกคำถาม หรือเอาออก</li><li>จ่ายทาง LINE แต่ไม่ได้พิมพ์ 💚 ไปที่แชท กด <b>เข้าคิว</b> ที่ข้อความของเขา</li><li>หน้า <b>Overlay</b> มีป้ายคิวให้ลูกค้าดูในไลฟ์ เลือกธีมให้เข้ากับไลฟ์ได้</li></ol><button class="btn pri" data-a="shut" style="width:100%;margin-top:16px">เข้าใจแล้ว</button>');
 }
@@ -351,8 +384,13 @@ const A = {
   guide: d => { guide = d.v; pageOverlay(); }, ncount: d => { ov.nextCount = +d.v; saveOv(); document.querySelectorAll('[data-a=ncount]').forEach(b => b.classList.toggle('on', b.dataset.v === d.v)); },
   copy: () => copy(ovUrl()), copyscreen: () => copy(ovUrl('&screen=1')), screen: () => { location.href = ovUrl('&screen=1'); }, testcall() { ovTest = Date.now(); preview(true); pushOv(); toast('ส่งไปที่ overlay แล้ว', 'ok'); },
   async newtoken(d, el) { if (!sure(el, 'แตะอีกครั้งเพื่อยืนยัน')) return; const t = Array.from(crypto.getRandomValues(new Uint8Array(32)), x => x.toString(16).padStart(2, '0')).join(''); const r = await sb.from('overlay_feed').update({ token: t }).eq('user_id', me.id); if (r.error) return toast('เปลี่ยนไม่สำเร็จ', 'bad'); ovToken = t; pageOverlay(); toast('เปลี่ยนลิงก์แล้ว อย่าลืมวางลิงก์ใหม่', 'ok'); },
-  pkg: d => editPkg(+d.v), newpkg: () => sheet(() => choosePkg('เพิ่มแพ็กเกจ', '', 'newpkg2', '', [['gift', 'ส่งของขวัญ', '#8fa8ff'], ['text', 'พิมพ์คำในแชท เช่น 💚', '#5fd98a'], ['buy', 'เหมาไลฟ์ จับเวลา', '#ffc25c']])),
-  newpkg2: d => { cfg.pkgs.push({ id: Queue.rid(), kind: d.v === 'text' ? 'text' : 'gift', match: '', label: { gift: 'แพ็กเกจใหม่', text: 'โอน LINE', buy: 'เหมาไลฟ์' }[d.v], color: Queue.PALETTE[cfg.pkgs.length % 7], jump: d.v === 'buy', minutes: d.v === 'buy' ? 30 : 0 }); cloudSave(); editPkg(cfg.pkgs.length - 1); },
+  pkg: d => editPkg(+d.v), newpkg: () => sheet(() => head('เพิ่มแพ็กเกจ', 'ลูกค้าเข้าคิวแพ็กเกจนี้ด้วยวิธีไหน') + [['gift', gImg('Heart Me', '', 'gi'), 'ส่งของขวัญ', 'เลือกของขวัญจากรูป ตั้งชื่อและสีเองได้'], ['text', '<em class="gi">💚</em>', 'พิมพ์คำในแชท', 'เช่น โอนทาง LINE แล้วพิมพ์ 💚'], ['buy', gImg('Relaxed Goose', '', 'gi'), 'เหมาไลฟ์ จับเวลา', 'ส่งของขวัญชิ้นใหญ่ แล้วจับเวลาให้']].map(o => '<button class="do opt" data-a="newpkg2" data-v="' + o[0] + '">' + o[1] + '<span class="grow">' + o[2] + '<br><small>' + o[3] + '</small></span>' + ico('chev') + '</button>').join('')),
+  newpkg2: d => { if (d.v !== 'text') return giftPick(-1, d.v === 'buy'); cfg.pkgs.push({ id: Queue.rid(), kind: 'text', match: '', label: 'โอน LINE', color: Queue.PALETTE[cfg.pkgs.length % 7], jump: false, minutes: 0 }); cloudSave(); editPkg(cfg.pkgs.length - 1); },
+  gpick: d => giftPick(+d.id), gmore: () => { gp.n += 120; gridDraw(); }, gcost: (d, el) => { gp.c = d.v; gp.n = 60; Array.from(el.parentNode.children).forEach(b => { b.className = b === el ? 'on' : ''; b.setAttribute('aria-pressed', b === el); }); gridDraw(); $('#sheetIn').scrollTop = 0; },
+  gtap: d => { const n = d.v, o = cfg.pkgs.find((p, k) => p.kind === 'gift' && k !== gp.i && Queue.names(p.match).some(x => low(x) === low(n))); if (o) return toast(esc(n) + ' ใช้อยู่ใน ' + esc(o.label) + ' ถ้าจะย้าย ให้เอาออกจากแพ็กเกจนั้นก่อน'); if (inSel(n)) gp.sel = gp.sel.filter(x => low(x) !== low(n)); else gp.sel.push(n); const hit = Array.from(document.querySelectorAll('#ggrid .gc')).filter(b => b.dataset.v === n)[0]; if (hit) { hit.classList.toggle('on', inSel(n)); hit.setAttribute('aria-pressed', inSel(n)); $('#gbot').innerHTML = giftBar(); } else { gp.top = null; gp.q = ''; $('#gq').value = ''; gridDraw(); } },
+  gok: () => { if (!gp || !gp.sel.length) return; let i = gp.i; if (i < 0) { cfg.pkgs.push({ id: Queue.rid(), kind: 'gift', match: '', label: gp.buy ? 'เหมาไลฟ์' : gp.sel[0].slice(0, 40), color: Queue.PALETTE[cfg.pkgs.length % 7], jump: gp.buy, minutes: gp.buy ? 30 : 0 }); i = cfg.pkgs.length - 1; } setMatch(cfg.pkgs[i], gp.sel); gp = null; cloudSave(); editPkg(i); },
+  gdrop: d => { const p = cfg.pkgs[+d.id]; setMatch(p, Queue.names(p.match).filter(x => x !== d.v)); cloudSave(); drawSheet(); },
+  pmove: d => { const i = +d.id, j = i + +d.v; if (!cfg.pkgs[j]) return; const p = cfg.pkgs[i]; cfg.pkgs[i] = cfg.pkgs[j]; cfg.pkgs[j] = p; cloudSave(); const y = $('#sheetIn').scrollTop; editPkg(j); $('#sheetIn').scrollTop = y; },
   color: d => { cfg.pkgs[+d.id].color = d.v; cloudSave(); drawSheet(); }, delpkg: (d, el) => { if (!sure(el, 'แตะอีกครั้งเพื่อลบ')) return; cfg.pkgs.splice(+d.id, 1); cloudSave(); shut(); },
   view: () => { if (!me) return toast('เข้าสู่ระบบก่อน', 'bad'); setRole('view'); }, main: () => setRole('main'), vdone: (d, el) => { el.disabled = true; same.stage = ''; FX.wave(el); FX.burst(el, 24); send('v2act', { k: 'done', id: d.id }); }, vnext: (d, el) => { el.disabled = true; same.stage = ''; FX.wave(el); send('v2act', { k: 'next' }); },
   bg: (d, el) => { if (look.bg === d.v) return; FX.theme(el, () => { look.bg = d.v; store.set('tarot.v2.look', look); applyLook(); document.querySelectorAll('.bgs button').forEach(b => { const on = b.dataset.v === d.v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); same.queue = same.stage = ''; loginArt(); if (role === 'view') stage(); else render(); }); },
@@ -366,7 +404,8 @@ const A = {
 document.addEventListener('click', e => { if (e.target.id === 'sheet') return shut(); const el = e.target.closest('[data-a]'); if (el && A[el.dataset.a]) A[el.dataset.a](el.dataset, el); });
 document.addEventListener('input', e => {
   const el = e.target, v = el.type === 'checkbox' ? el.checked : el.type === 'number' || el.id === 'pw' ? Math.max(0, +el.value || 0) : el.value;
-  if (el.dataset.n != null) ex2('setNote', el.dataset.n, el.value); else if (el.dataset.p) { const a = el.dataset.p.split('.'), p = cfg.pkgs[+a[0]]; if (a[1] === 'showMenu') p.hideMenu = !v; else p[a[1]] = v; cloudSave(); }
+  if (el.id === 'gq') { if (gp) { gp.q = el.value; gp.n = 60; gridDraw(); } return; }
+  if (el.dataset.n != null) ex2('setNote', el.dataset.n, el.value); else if (el.dataset.p) { const a = el.dataset.p.split('.'), p = cfg.pkgs[+a[0]]; if (a[1] === 'showMenu') p.hideMenu = !v; else p[a[1]] = v; cloudSave(); if (a[1] === 'label' && $('#pvl')) $('#pvl').textContent = v; else if (a[1] === 'color') { el.parentNode.style.background = v; Array.from(el.parentNode.parentNode.children).forEach(b => b.classList.toggle('on', b === el.parentNode)); const k = document.querySelector('.pvw .pki'); if (k) k.style.setProperty('--pc', v); } }
   else if (el.dataset.c) { const k = el.dataset.c; if (k.indexOf('ex.') === 0) { ex2('set', k.slice(3), v); same.queue = ''; soon(); } else if (k === 'look.move') { look.move = v; store.set('tarot.v2.look', look); applyLook(); } else if (k === 'ov.bottom') { ov.align = v ? 'bottom' : 'top'; saveOv(); } else if (k.indexOf('ov.') === 0) { ov[k.slice(3)] = v; saveOv(); } else { cfg[k] = k === 'key' || k === 'username' ? String(v).trim() : v; cloudSave(); if (k === 'awake' && v) awake(); } }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheetFn) shut(); if (e.key === 'Enter' && e.target.id === 'un') connect(); });

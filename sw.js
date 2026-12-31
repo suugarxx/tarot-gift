@@ -1,6 +1,6 @@
 // เก็บหน้าแอปไว้เปิดได้ทันที โหลดของใหม่ก่อนเสมอ
-const C = 'tarot-gift-v3.4';
-const FILES = ['./', 'index.html', 'app.css', 'fx.css', 'surface.css', 'themes.css', 'art.css', 'polish.css', 'fonts.css', 'gsap.min.js', 'bg.js', 'art.js', 'fx.js', 'extras.js', 'card-192.png', 'app.js', 'engine.js', 'manifest.json', 'icon-192.png', 'supabase.js', 'config.js'];
+const C = 'tarot-gift-v3.5';
+const FILES = ['./', 'index.html', 'app.css', 'fx.css', 'surface.css', 'themes.css', 'art.css', 'polish.css', 'fonts.css', 'gsap.min.js', 'bg.js', 'art.js', 'fx.js', 'extras.js', 'card-192.png', 'app.js', 'engine.js', 'gifts.js', 'manifest.json', 'icon-192.png', 'supabase.js', 'config.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener('fetch', e => {
