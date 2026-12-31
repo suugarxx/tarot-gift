@@ -156,7 +156,7 @@ label.lb{display:block;font-size:13px;color:var(--mut);margin:12px 0 6px}
 .badge{position:absolute;top:2px;left:calc(50% + 6px);background:var(--pink);color:#1b1033;border-radius:99px;font-size:11px;font-weight:700;padding:0 6px;line-height:18px}
 
 /* sheet, toast, login */
-.sheet{position:fixed;inset:0;z-index:30;background:#05020dcc;display:none;align-items:flex-end;justify-content:center}
+.sheet{position:fixed;top:0;right:0;bottom:0;left:0;z-index:30;background:#05020dcc;display:none;align-items:flex-end;justify-content:center}
 .sheet.on{display:flex}
 .sheet .in{background:var(--bg2);width:100%;max-width:720px;max-height:88vh;overflow:auto;border-radius:24px 24px 0 0;padding:18px 16px calc(20px + var(--safe-b));border-top:1px solid var(--line);animation:up .22s}
 @keyframes up{from{transform:translateY(30px);opacity:0}}
@@ -164,7 +164,7 @@ label.lb{display:block;font-size:13px;color:var(--mut);margin:12px 0 6px}
 .hist{font-size:14px;padding:6px 0;border-bottom:1px solid #ffffff0d;display:flex;gap:8px}
 .toast{position:fixed;left:50%;bottom:calc(84px + var(--safe-b));transform:translateX(-50%);z-index:40;background:#2e2152;border:1px solid var(--pink);color:var(--ink);padding:11px 16px;border-radius:14px;font-weight:500;box-shadow:0 10px 30px #0009;max-width:92vw;animation:pop .25s}
 @keyframes pop{from{transform:translate(-50%,16px);opacity:0}}
-#login{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;padding:24px;background:radial-gradient(80% 50% at 50% 20%,#3a2563,var(--bg) 70%)}
+#login{position:fixed;top:0;right:0;bottom:0;left:0;z-index:50;display:none;align-items:center;justify-content:center;padding:24px;background:radial-gradient(80% 50% at 50% 20%,#3a2563,var(--bg) 70%)}
 #login.on{display:flex}
 #login form{width:100%;max-width:360px;text-align:center}
 #login img{width:92px;height:92px;border-radius:24px;box-shadow:0 10px 40px #b9a3ff44}
@@ -173,7 +173,7 @@ label.lb{display:block;font-size:13px;color:var(--mut);margin:12px 0 6px}
 #login button{width:100%;margin-top:10px}
 #loginMsg{min-height:22px;font-size:14px;margin-top:10px}
 /* จอหมอดู (stage) */
-#stage{position:fixed;inset:0;z-index:20;background:linear-gradient(#0f0a1d55,#0f0a1d99);display:none;flex-direction:column;padding:calc(14px + var(--safe-t)) 18px calc(14px + var(--safe-b))}
+#stage{position:fixed;top:0;right:0;bottom:0;left:0;z-index:20;background:linear-gradient(#0f0a1d55,#0f0a1d99);display:none;flex-direction:column;padding:calc(14px + var(--safe-t)) 18px calc(14px + var(--safe-b))}
 body.stagemode #stage{display:flex}
 body.stagemode header,body.stagemode main,body.stagemode .tabbar{display:none}
 .stbar{display:flex;align-items:center;gap:10px}
@@ -197,7 +197,7 @@ body.stagemode header,body.stagemode main,body.stagemode .tabbar{display:none}
 /* ---------- พื้นหลังเคลื่อนไหว + เอฟเฟกต์ ---------- */
 html,body{background:#0f0a1d}
 body{background:transparent}
-#bg{position:fixed;inset:0;width:100%;height:100%;z-index:-1;display:block}
+#bg{position:fixed;top:0;right:0;bottom:0;left:0;width:100%;height:100%;z-index:-1;display:block}
 .nebula{position:fixed;inset:-20%;z-index:-2;pointer-events:none;background:
   radial-gradient(40% 35% at 20% 25%,#5b2a86aa,transparent 70%),
   radial-gradient(35% 30% at 80% 20%,#ff7eb655,transparent 70%),
@@ -283,6 +283,14 @@ ol,ul{padding-left:20px;margin:6px 0}
 </style>
 </head>
 <body class="tab-queue">
+<script>
+/* แสดงข้อผิดพลาดบนจอ (ไว้แคปส่งมาแก้) — เขียนแบบเก่าให้ทำงานได้แม้เบราว์เซอร์เก่า */
+window.onerror = function (msg, src, line, col) {
+  var d = document.getElementById('errbar');
+  if (!d) { d = document.createElement('div'); d.id = 'errbar'; d.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#3a0f1e;color:#fff;border:1px solid #ff6b81;border-radius:12px;padding:10px 12px;font:13px/1.4 sans-serif;white-space:pre-wrap'; document.body.appendChild(d); }
+  d.textContent = 'แอปมีปัญหากับเบราว์เซอร์นี้ — แคปหน้าจอนี้ส่งให้ผู้ดูแล\n' + msg + ' (บรรทัด ' + line + ':' + col + ')\n' + navigator.userAgent;
+};
+</script>
 <div class="nebula"></div><canvas id="bg" aria-hidden="true"></canvas>
 
 <div id="login"><form id="loginForm" autocomplete="on">
@@ -376,7 +384,7 @@ ol,ul{padding-left:20px;margin:6px 0}
       <button class="ghost grow" id="demo">ลองโหมดทดลอง</button>
       <button class="ghost grow" id="reset" style="color:var(--red)">ล้างข้อมูลไลฟ์นี้</button>
     </div>
-    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 37</div>
+    <div class="mut" style="text-align:center;font-size:12px;margin-top:12px">เวอร์ชัน 38</div>
     <details id="dbg" class="card" style="margin-top:12px"><summary>ตรวจข้อมูลที่ได้รับ (สำหรับแก้ปัญหา)</summary>
       <button class="soft sm" id="dbgCopy" style="margin-top:10px">คัดลอก</button><pre id="dbgOut"></pre></details>
   </section>
@@ -420,7 +428,7 @@ const emptyState = () => ({ users: {}, chat: [], giftsSeen: {}, session: null, c
 let S = { config: { username: '', signApiKey: '', tiers: defaultTiers() }, ...emptyState() };
 try { const d = JSON.parse(localStorage.getItem(LS)); if (d) S = { ...S, ...d, config: { ...S.config, ...d.config } }; } catch {}
 S.config.tiers = migrateTiers(S.config.tiers);
-for (const u of Object.values(S.users)) { if (!u.q && u.pin) { const ps = Object.values(u.pin).filter(Boolean).sort((a, b) => b.t - a.t); u.q = ps[0] || null; } u.textCredits ||= {}; u.rejected ||= {}; u.since ||= {}; u.used ||= {}; u.credits ||= {}; u.gifts ||= {}; u.history ||= []; }
+for (const u of Object.values(S.users)) { if (!u.q && u.pin) { const ps = Object.values(u.pin).filter(Boolean).sort((a, b) => b.t - a.t); u.q = ps[0] || null; } u.textCredits = u.textCredits || {}; u.rejected = u.rejected || {}; u.since = u.since || {}; u.used = u.used || {}; u.credits = u.credits || {}; u.gifts = u.gifts || {}; u.history = u.history || []; }
 let saveT; const save = () => { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem(LS, JSON.stringify({ ...S, chat: S.chat.slice(-800) })); } catch {} }, 400); };
 
 const img = i => i?.url?.[0] || i?.urlList?.[0] || '';
@@ -430,8 +438,8 @@ function normUser(u = {}) {
 }
 function getUser(raw) {
   const n = normUser(raw);
-  const u = S.users[n.id] ||= { ...n, coins: 0, gifts: {}, textCredits: {}, credits: {}, used: {}, rejected: {}, since: {}, history: [] };
-  u.textCredits ||= {}; u.rejected ||= {}; u.since ||= {};
+  const u = S.users[n.id] || (S.users[n.id] = { ...n, coins: 0, gifts: {}, textCredits: {}, credits: {}, used: {}, rejected: {}, since: {}, history: [] });
+  u.textCredits = u.textCredits || {}; u.rejected = u.rejected || {}; u.since = u.since || {};
   u.nickname = n.nickname; if (n.avatar) u.avatar = n.avatar;
   return u;
 }
@@ -553,7 +561,7 @@ function onChat(d) {
     const m = S.chat[i];
     if (m.uid !== u.id) continue;
     if (String(m.text).trim() === norm && Date.now() - m.t < 10 * 60e3 && !(textTier(norm) && !remaining(u).some(k => tierCfg(k).kind === 'text'))) {
-      S.chat.splice(i, 1); m.n = (m.n || 1) + 1; m.t0 ||= m.t; m.t = Date.now(); S.chat.push(m);
+      S.chat.splice(i, 1); m.n = (m.n || 1) + 1; m.t0 = m.t0 || m.t; m.t = Date.now(); S.chat.push(m);
       save(); soon(); return;
     }
     break;
@@ -695,7 +703,7 @@ function sessionQs() {
 }
 function sessionNext(dir) {
   const ss = S.session; if (!ss) return;
-  if (dir > 0) { const q = sessionQs()[0]; if (!q) return; (ss.hist ||= []).push(ss.done); ss.done = q.t0 || q.t; }
+  if (dir > 0) { const q = sessionQs()[0]; if (!q) return; (ss.hist = ss.hist || []).push(ss.done); ss.done = q.t0 || q.t; }
   else if (ss.hist?.length) ss.done = ss.hist.pop();
   save(); renderAll();
 }
@@ -910,7 +918,7 @@ function renderTiers() {
   </div>`).join('');
 }
 function renderSettings() {
-  $('#uname').value ||= S.config.username || '';
+  $('#uname').value = $('#uname').value || S.config.username || '';
   $('#signKey').value = S.config.signApiKey || '';
   $('#giftNames').innerHTML = Object.keys(S.giftsSeen).map(g => `<option value="${esc(g)}">`).join('');
   renderTiers();
@@ -932,7 +940,7 @@ function grantManual(uid, t, ti) {
   const u = S.users[uid], m = S.chat.find(c => c.uid === uid && c.t === t), tier = S.config.tiers[ti]; if (!u || !m || !tier) return;
   const k = tier.label;
   queueList();
-  u.manualCredits ||= {}; u.manualCredits[k] = (u.manualCredits[k] || 0) + 1;
+  u.manualCredits = u.manualCredits || {}; u.manualCredits[k] = (u.manualCredits[k] || 0) + 1;
   if (left(u, k) <= 0) u.since[k] = Date.now();
   u.credits[k] = (u.credits[k] || 0) + 1;
   u.q = { text: m.text, t: m.t, sure: true }; if ((u.qAfter || 0) >= (m.t0 || m.t)) u.qAfter = (m.t0 || m.t) - 1;
@@ -1005,8 +1013,8 @@ document.querySelectorAll('.filters button').forEach(b => b.onclick = () => { do
 $('#search').oninput = renderChat;
 
 let tt; function toast(t) { document.querySelectorAll('.toast').forEach(e => e.remove()); const d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); clearTimeout(tt); tt = setTimeout(() => d.remove(), 2800); }
-let actx; function ding() { if (!$('#sound').checked) return; try { actx ||= new AudioContext(); [880, 1320].forEach((f, i) => { const o = actx.createOscillator(), g = actx.createGain(), s = actx.currentTime + i * .09; o.frequency.value = f; o.connect(g); g.connect(actx.destination); g.gain.setValueAtTime(.12, s); g.gain.exponentialRampToValueAtTime(.001, s + .35); o.start(s); o.stop(s + .35); }); } catch {} }
-document.addEventListener('pointerdown', () => { try { actx ||= new AudioContext(); actx.resume(); } catch {} }, { once: true });
+let actx; function ding() { if (!$('#sound').checked) return; try { actx = actx || new AudioContext(); [880, 1320].forEach((f, i) => { const o = actx.createOscillator(), g = actx.createGain(), s = actx.currentTime + i * .09; o.frequency.value = f; o.connect(g); g.connect(actx.destination); g.gain.setValueAtTime(.12, s); g.gain.exponentialRampToValueAtTime(.001, s + .35); o.start(s); o.stop(s + .35); }); } catch {} }
+document.addEventListener('pointerdown', () => { try { actx = actx || new AudioContext(); actx.resume(); } catch {} }, { once: true });
 function setStatus(state, text) {
   const el = $('#status'); el.className = 'pill grow ' + state; el.querySelector('span').textContent = text;
   const on = state === 'live' || state === 'connecting';
