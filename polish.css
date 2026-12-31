@@ -100,3 +100,12 @@ h1{letter-spacing:0}
   #stage .btn.pri{min-height:50px;flex:none}
   #stage .nx{padding-top:8px}#stage .nx div{padding:5px 14px}
 }
+
+/* รูปของขวัญหน้าแพ็กเกจ */
+.pk .gi{width:30px;height:30px;flex:none;object-fit:contain;padding:0;border-radius:0;background:none;box-shadow:none;display:block}
+.pk em.gi,.pki em.gi{font-style:normal;display:grid;place-items:center;font-size:21px;line-height:1}
+.it .pk .gi{width:32px;height:32px;margin:-3px 0}
+#stage .big .pk{font-size:17px}#stage .big .pk .gi{width:40px;height:40px}#stage .big .pk em.gi{font-size:28px}
+#sidePk .gi,.do .gi{width:30px;height:30px;flex:none;object-fit:contain;display:block}#sidePk em.gi,.do em.gi{font-style:normal;display:grid;place-items:center;font-size:21px;line-height:1}
+.now.has .pk{min-height:24px}.now.has .pk img.gi,.now.has .pk svg.gi{display:none}.now.has .pk em.gi{width:22px;height:22px;font-size:17px}
+@media(max-width:899px) and (max-height:520px){.now.has .pk img.gi,.now.has .pk svg.gi{display:block;width:26px;height:26px}}

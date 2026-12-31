@@ -23,7 +23,7 @@ const X = {
   tick: safe(() => { document.querySelectorAll('.tm').forEach(e => { const d = Date.now() - since; e.textContent = mm(d); e.parentNode.classList.toggle('long', d > 5 * 60e3); }); }),
   done: safe(uid => { if (c.demo()) return; const p = ppl[uid] || (ppl[uid] = { n: 0 }); p.p = p.t; p.n++; p.t = Date.now(); savePpl(); }),
   undo: safe(uid => { const p = ppl[uid]; if (c.demo() || !p || !p.n) return; p.n--; if (p.p) p.t = p.p; if (!p.n && !p.note) delete ppl[uid]; savePpl(); }),
-  gift: safe(d => { if (on.thx && d.pkg) thx = { id: Date.now(), name: d.user.name, gift: d.gift, image: (E.live.gifts[d.gift] || {}).image || '' }; }),
+  gift: safe(d => { if (on.thx && d.pkg) thx = { id: Date.now(), name: d.user.name, gift: d.gift, image: c.gurl ? c.gurl(d.gift) : (E.live.gifts[d.gift] || {}).image || '' }; }),
   ov: safe(s => { if (on.eta) s.eta = Math.round(avg() * 10) / 10; if (on.thx && thx && Date.now() - thx.id < 20e3) s.thx = thx; return s; }),
   note: uid => (ppl[uid] && ppl[uid].note) || '',
   setNote: safe((uid, v) => { const p = ppl[uid] || (ppl[uid] = { n: 0, t: Date.now() }); p.note = String(v).slice(0, 600); if (!p.note && !p.n) delete ppl[uid]; savePpl(); }),
