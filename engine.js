@@ -41,6 +41,7 @@ function create(cfg, live, opt) {
   const giftPkg = g => P().find(p => p.kind === 'gift' && names(p.match).some(x => same(x, g)));
   const textPkg = t => P().find(p => p.kind === 'text' && p.match && t.indexOf(p.match) >= 0);
   const isPrio = t => !!t && (t.front || pkg(t.pkg).jump || pkg(t.pkg).minutes > 0);
+  const rank = t => { const i = P().indexOf(pkg(t.pkg)); return i < 0 ? 999 : i; };      // แพ็กลัดคิวที่อยู่บนกว่า ขึ้นก่อน
   const isBuy = t => !!t && pkg(t.pkg).minutes > 0;
 
   // ---------- ข้อความ ----------
@@ -67,7 +68,7 @@ function create(cfg, live, opt) {
     out(t.id); t.st = 'line';
     const line = L().line; let i;
     if (t.front) { i = 0; while (i < line.length && T(line[i]).front) i++; }
-    else if (isPrio(t)) { i = 0; while (i < line.length && isPrio(T(line[i]))) i++; }
+    else if (isPrio(t)) { i = 0; const r = rank(t); while (i < line.length) { const p = T(line[i]); if (!isPrio(p) || !(p.front || p.moved || rank(p) <= r)) break; i++; } }
     else {
       i = line.length;
       const at = x => (x.q ? x.q.t : x.at);
